@@ -91,7 +91,12 @@ def ensure_dir(path):
 
 
 def deploy_all():
-    """Deploy all server files."""
+    """Deploy all server files.
+
+    config.php is gitignored (#969) — it is uploaded only if a local copy
+    exists (made from config.example.php). /api/analytics/ and the site's
+    root homepage belong to the site operator and are never deployed from here.
+    """
     server_dir = os.path.dirname(__file__)
     files = [
         ('api/profiles/.htaccess', '/public_html/api/profiles'),

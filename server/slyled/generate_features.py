@@ -546,6 +546,7 @@ TEMPLATE = """<!DOCTYPE html>
 <style>
 {css}
 </style>
+<script defer src="https://electricrv.ca/api/analytics/a.js"></script>
 </head>
 <body>
 
@@ -631,7 +632,6 @@ TEMPLATE = """<!DOCTYPE html>
 
 {canvas_js}
 
-fetch('/api/analytics/index.php?action=hit&page='+encodeURIComponent(location.pathname),{{method:'POST',body:JSON.stringify({{page:location.pathname,referrer:document.referrer,sw:screen.width}}),headers:{{'Content-Type':'application/json'}}}}).catch(function(){{}});
 </script>
 </body>
 </html>"""

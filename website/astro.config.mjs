@@ -122,6 +122,10 @@ export default defineConfig({
           tag: 'link',
           attrs: { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         },
+        // Shared electricrv.ca page-view counter (#969) — cookie-free, no
+        // browser storage, honours DNT / Sec-GPC. Maintained by the site
+        // operator, not this repo.
+        { tag: 'script', attrs: { defer: true, src: 'https://electricrv.ca/api/analytics/a.js' } },
       ],
     }),
   ],

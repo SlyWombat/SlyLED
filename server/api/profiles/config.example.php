@@ -1,9 +1,12 @@
 <?php
+// Copy to config.php (gitignored, #969) and fill in the real values. Push the
+// live copy with:
+//   python server/deploy.py upload server/api/profiles/config.php /public_html/api/profiles
 // Database credentials — this file should NOT be publicly accessible
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'drscapital_slyled');
-define('DB_USER', 'drscapital_slyled');
-define('DB_PASS', '1234qwerty!@#$');
+define('DB_NAME', 'CHANGE_ME');
+define('DB_USER', 'CHANGE_ME');
+define('DB_PASS', 'CHANGE_ME');
 
 // Rate limiting
 define('RATE_LIMIT_UPLOADS', 10);    // max uploads per window

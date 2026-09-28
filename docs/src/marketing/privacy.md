@@ -7,7 +7,7 @@ format: marketing-page
 # SlyLED Privacy Policy
 
 **Effective date:** 2026-05-13
-**Last updated:** 2026-05-13
+**Last updated:** 2026-09-28
 **Data controller:** Electric RV (Ontario, Canada)
 **Privacy contact:** [privacy@electricrv.ca](mailto:privacy@electricrv.ca)
 
@@ -16,6 +16,8 @@ This policy explains what information SlyLED collects, why, and what your rights
 ## Short version
 
 **SlyLED does not collect, transmit, or share any personal data.** No accounts, no logins, no analytics, no telemetry, no crash reports, no advertising trackers. Everything runs on your local network. We never see your shows, your stage layouts, your venue's audio, or anything else.
+
+The website counts page views with a cookie-free counter that stores no IP addresses and skips visitors who send Do Not Track or Global Privacy Control (see §2.1). The apps, orchestrator and camera nodes contain no analytics of any kind.
 
 If that's all you need to know, you can stop reading here.
 
@@ -43,6 +45,15 @@ We do **not** use:
 - Newsletter or contact-form services that profile submitters
 
 The site sets no cookies of its own. Your browser may receive standard HTTP cache headers; those are not cookies and do not identify you.
+
+**Page-view counter.** electricrv.ca — including every page of this site — loads one small script, `electricrv.ca/api/analytics/a.js`, operated by Electric RV on the same web host. For each page view it records only:
+
+- the page path (without any query string),
+- the referring site's domain name (not the full referring URL),
+- your screen width, and
+- a salted hash whose secret salt changes every day, used only to count distinct visitors per day. It cannot be reversed, and the same visitor cannot be linked from one day to the next.
+
+It sets no cookies, uses no browser storage (localStorage, sessionStorage, IndexedDB), and never stores your IP address. Obvious bots are filtered out. If your browser sends **Do Not Track** (`DNT: 1`) or **Global Privacy Control** (`Sec-GPC: 1`), nothing is recorded at all. The counts are used only for aggregate site-traffic reporting.
 
 ### 2.2 In the desktop orchestrator (Windows, macOS)
 
@@ -79,7 +90,7 @@ The Android app is currently distributed as a sideload-able `.apk`; no app-store
 
 ## 3. How we use information
 
-Because we don't collect any personal data, there's no "use" of it. The standard web-host access logs covered in §2.1 are used only for hosting operations (serving the site, blocking abuse, billing the host). They are not sold, shared, or correlated with any other source.
+Because we don't collect any personal data, there's no "use" of it. The standard web-host access logs covered in §2.1 are used only for hosting operations (serving the site, blocking abuse, billing the host). The page-view counter in §2.1 is used only to see which pages are read and roughly how many visitors the site gets. Neither is sold, shared, or correlated with any other source.
 
 ---
 
@@ -89,7 +100,7 @@ Because we don't collect any personal data, there's no "use" of it. The standard
 
 - We do not sell or rent any data.
 - We do not share data with advertising networks, data brokers, or analytics services.
-- We do not embed third-party scripts, pixels, or beacons in the website or apps.
+- We do not embed third-party scripts, pixels, or beacons in the website or apps. The only script the website loads for measurement is Electric RV's own page-view counter (§2.1), served from electricrv.ca.
 - We do not honour requests from non-governmental third parties for user data — there is nothing to give them.
 
 If a Canadian law-enforcement or government body served us a valid legal order for information we hold, we would respond within the scope of that order. In practice the only thing in scope would be the web-host access logs in §2.1 — we hold no SlyLED user data outside that.
@@ -101,6 +112,7 @@ If a Canadian law-enforcement or government body served us a valid legal order f
 | Surface | Storage location | Operator-owned? |
 |---|---|---|
 | Website access logs | Hosting provider (Canada) | No — hosting provider's standard policy |
+| Website page-view counts (no IPs, no cookies) | Electric RV's web host (Canada) | No — Electric RV |
 | Orchestrator project + config | Your computer's local disk | Yes |
 | Phone app settings | Your phone's per-app sandbox | Yes |
 | Camera-node configuration | The Linux SBC's local disk | Yes |
@@ -112,7 +124,7 @@ Electric RV operates no servers that hold SlyLED operator data.
 
 ## 6. Retention
 
-We do not retain operator data because we never receive it. Web-host access logs follow the hosting provider's standard retention schedule (typically 30–90 days).
+We do not retain operator data because we never receive it. Web-host access logs follow the hosting provider's standard retention schedule (typically 30–90 days). Page-view counter records (§2.1) contain no IP address and no identifier that survives past one day.
 
 ---
 
@@ -149,7 +161,7 @@ The website is served over HTTPS (TLS 1.2+) with HSTS.
 
 ## 10. International users
 
-SlyLED is developed and hosted in Canada. If you use SlyLED from outside Canada, the limited information described in §2.1 (web-host access logs) is processed in Canada. We have entered into no international data-transfer agreements because we never transfer operator data — there is no operator data to transfer.
+SlyLED is developed and hosted in Canada. If you use SlyLED from outside Canada, the limited information described in §2.1 (web-host access logs and page-view counts) is processed in Canada. We have entered into no international data-transfer agreements because we never transfer operator data — there is no operator data to transfer.
 
 ---
 

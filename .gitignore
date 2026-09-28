@@ -54,6 +54,7 @@ __pycache__/
 secrets.h
 arduino_secrets.h
 main/arduino_secrets.h
+server/api/profiles/config.php
 .env
 *.local
 
