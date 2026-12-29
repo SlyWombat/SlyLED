@@ -328,192 +328,14 @@ Delete an action. Error if not found: 404.
 
 ---
 
-## Runners API
-
-### GET /api/runners
-
-List all runners. Includes step count and total duration.
-
-**Response:** `200 OK`, array of runner summary objects.
-
-```json
-[
-  {"id": 0, "name": "Sunrise", "steps": 3, "totalDurationS": 15, "computed": true}
-]
-```
-
-```json
-[
-  {"id": 0, "name": "Sunrise", "computed": true, "steps": [...]}
-]
-```
-
----
-
-### POST /api/runners
-
-Create a new runner. Maximum 4 runners.
-
-**Request body:** `{"name": "My Runner"}`
-
-**Response:** `200 OK`
-
-```json
-{"ok": true, "id": 0}
-```
-
-Error if at capacity: `{"ok": false, "err": "max runners reached"}` (HTTP 400)
-
----
-
-### GET /api/runners/:id
-
-Get a single runner by ID.
-
-**Response:** `200 OK`, runner object. Error if not found: `{"ok": false, "err": "not found"}`
-
----
-
-### PUT /api/runners/:id
-
-Replace a runner's steps. Resets `computed` to `false`.
-
-**Request body:**
-
-```json
-{
-  "name": "Sunrise",
-  "steps": [
-    {
-      "actionId": 0,
-      "x0": 0, "y0": 0, "x1": 10000, "y1": 10000,
-      "durationS": 5
-    }
-  ]
-}
-```
-
-Each step references an action from the library by `actionId`. Area-of-effect (`x0/y0/x1/y1`) is in units of 0–10000 (percentage × 100 of canvas dimensions).
-
-**Response:** `200 OK`, `{"ok": true, "steps": 1}`
-
----
-
-### DELETE /api/runners/:id
-
-Delete a runner.
-
-**Response:** `200 OK`, `{"ok": true}`. Error if not found.
-
----
-
-### POST /api/runners/:id/compute
-
-Pre-compute LED ranges for every step × child × string based on current canvas layout. Sets `computed = true`.
-
-**Response:** `200 OK`, `{"ok": true}`
-
----
-
-### POST /api/runners/:id/sync
-
-Send all pre-computed steps to all children via `CMD_LOAD_STEP` and wait for `CMD_LOAD_ACK`.
-
-**Response:** `200 OK`, `{"ok": true}`
-
----
-
-### POST /api/runners/:id/start
-
-Broadcast `CMD_RUNNER_GO` with `epoch + 2` seconds so all children start simultaneously.
-
-**Response:** `200 OK`, `{"ok": true}`
-
----
-
-### POST /api/runners/stop
-
-Broadcast `CMD_RUNNER_STOP` to all children. Updates `runnerRunning = false`.
-
-**Response:** `200 OK`, `{"ok": true}`
-
----
-
-## Flights API
-
-### GET /api/flights
-
-List all flights.
-
-**Response:** `200 OK`, JSON array of flights.
-
-### POST /api/flights
-
-Create a new flight.
-
-**Request body:**
-
-```json
-{"name": "Main Flight", "performerIds": [0, 1], "runnerId": 0, "priority": 1}
-```
-
-**Response:** `200 OK`, `{"ok": true, "id": 0}`
-
-### GET /api/flights/:id
-
-**Response:** `200 OK`, flight object.
-
-### PUT /api/flights/:id
-
-Update flight fields (name, performerIds, runnerId, priority).
-
-### DELETE /api/flights/:id
-
-**Response:** `200 OK`, `{"ok": true}`
-
----
-
-## Shows API
-
-### GET /api/shows
-
-List all shows.
-
-### POST /api/shows
-
-Create a new show.
-
-**Request body:**
-
-```json
-{"name": "Evening Show", "flightIds": [0, 1], "loop": true}
-```
-
-**Response:** `200 OK`, `{"ok": true, "id": 0}`
-
-### GET /api/shows/:id
-
-**Response:** `200 OK`, show object.
-
-### PUT /api/shows/:id
-
-Update show fields (name, flightIds, loop).
-
-### DELETE /api/shows/:id
-
-**Response:** `200 OK`, `{"ok": true}`
-
-### POST /api/shows/:id/start
-
-Start show execution — syncs and starts all flights simultaneously.
-
-**Response:** `200 OK`, `{"ok": true, "flights": 2}`
-
-### POST /api/shows/stop
-
-Stop all running shows, runners, and WLED threads.
-
-**Response:** `200 OK`, `{"ok": true}`
+## Timelines and Show Playlist
+
+The Runners, Flights and Shows APIs (`/api/runners`, `/api/flights`, `/api/shows`) and the
+immediate-action API (`POST /api/action`, `/api/action/stop`) were removed with the legacy
+runner/flight/show system (#118). Their replacements are `/api/timelines/*` (design, bake,
+`POST /api/timelines/:id/start` / `stop`) and the show playlist under `/api/show/*`
+(`playlist`, `start`, `next`, `stop`, `status`, `presets`). They are not yet documented here;
+`desktop/shared/parent_server.py` is the reference.
 
 ---
 
@@ -586,52 +408,6 @@ Clear all children, runners, actions, and layout data, and restore default setti
 ```
 
 Default settings restored: `name="SlyLED"`, `units=0`, `canvasW=10000`, `canvasH=5000`, `darkMode=1`, `runnerRunning=false`, `activeRunner=-1`, `runnerElapsed=0`, `runnerLoop=true`.
-
----
-
-## Action API
-
-### POST /api/action
-
-Send an immediate action to one child or all children.
-
-**Request body:**
-
-```json
-{
-  "target": "all",
-  "type": 1,
-  "r": 255, "g": 0, "b": 0,
-  "onMs": 500, "offMs": 500,
-  "wDir": 0, "wSpd": 20,
-  "ledStart": [0, 0, 255, 255, 255, 255, 255, 255],
-  "ledEnd":   [59, 255, 255, 255, 255, 255, 255, 255]
-}
-```
-
-| Field | Description |
-|-------|-------------|
-| `target` | `"all"` or child ID as string (e.g. `"0"`) |
-| `type` | `0`=Blackout, `1`=Solid, `2`=Fade, `3`=Breathe, `4`=Chase, `5`=Rainbow, `6`=Fire, `7`=Comet, `8`=Twinkle |
-| `r/g/b` | Primary colour (0–255) |
-| Various params | See Actions Library API for per-type fields |
-| `ledStart/ledEnd` | 8-byte arrays: per-string start/end LED index; `0xFF` = string not included |
-
-**Response:** `200 OK`, `{"ok": true}`
-
-Error if specific target not found: `{"ok": false, "err": "target not found"}` (HTTP 404)
-
----
-
-### POST /api/action/stop
-
-Send `CMD_ACTION_STOP` to one child or all children.
-
-**Request body:** `{"target": "all"}` (or specific child ID string)
-
-**Response:** `200 OK`, `{"ok": true}`
-
-Error if specific target not found: `{"ok": false, "err": "target not found"}` (HTTP 404)
 
 ---
 
@@ -777,11 +553,9 @@ Children (Performers) expose a minimal HTTP interface on **port 80**.
 # List children
 curl http://localhost:8080/api/children
 
-# Send all LEDs solid red
-curl -X POST http://localhost:8080/api/action \
-  -H "Content-Type: application/json" \
-  -d '{"target":"all","type":1,"r":255,"g":0,"b":0,"onMs":0,"offMs":0,"wDir":0,"wSpd":0,"ledStart":[0,255,255,255,255,255,255,255],"ledEnd":[255,255,255,255,255,255,255,255]}'
+# Start the show playlist
+curl -X POST http://localhost:8080/api/show/start
 
-# Stop everything
-curl -X POST http://localhost:8080/api/action/stop -H "Content-Type: application/json" -d '{"target":"all"}'
+# Stop everything (show playback + blackout)
+curl -X POST http://localhost:8080/api/show/stop
 ```
