@@ -9,7 +9,7 @@ Make DMX moving heads automatically follow people detected by a camera.
 - At least one DMX moving head fixture placed on the Layout tab
 - Moving head profile configured with pan/tilt range
 - Art-Net/sACN engine running (Settings → DMX → Start)
-- Mover calibration completed (see Example C) for accurate aiming
+- Mover aim setup completed (Home and Movement Direction, see Example C) for accurate aiming
 
 **Steps:**
 
@@ -46,8 +46,8 @@ Make DMX moving heads automatically follow people detected by a camera.
 | Problem | Solution |
 |---------|----------|
 | No person markers in 3D | Check camera node status — is tracking running? Try a manual Scan to verify detection works. |
-| Person detected but heads don't move | Check Art-Net engine is running. Check mover calibration. Verify timeline playback is active. |
-| Heads light up but aim at wrong position | Run mover calibration (Example C). Without calibration, the system uses geometric estimates which may be inaccurate. |
+| Person detected but heads don't move | Check Art-Net engine is running. Check the head has Home and Movement Direction set (Example C). Verify timeline playback is active. |
+| Heads light up but aim at wrong position | Check the fixture's position and rotation on the layout, then redo Home and Movement Direction and run Verify (Example C). |
 | Heads respond with delay | Normal — detection runs at 2 fps with ~1s capture latency. Temporal objects have 5s TTL. |
 
 ---
@@ -156,106 +156,40 @@ Make moving heads follow a virtual object sweeping across the stage — no camer
 
 ---
 
-### Example C: Manual Mover Calibration (#381)
+### Example C: Moving-Head Aim Setup (#381)
 
-Calibrate a moving head so the system knows exactly where its beam lands for any pan/tilt position. This two-part process first discovers the beam's visible range (pan/tilt grid) and then builds a light map that maps every pan/tilt position to real stage coordinates.
+Give a moving head what it needs to aim at any stage position: a **Home** and a **Movement Direction**. No camera is needed. This replaces the camera-driven grid and light-map calibration, which was removed in #784; see [Appendix B](#appendix-b) for the aim model.
 
 **Prerequisites:**
-- At least one camera node online and positioned on the Layout tab
-- Camera calibration complete — the camera must have a valid stage map (see Example D)
-- Moving head fixture added in Setup and positioned on the Layout tab
+- Moving head added in Setup with a DMX profile that has pan and tilt ranges
+- Fixture placed on the Layout tab at its real position, with its rotation set to the way it faces
 - Art-Net/sACN engine running (Settings → DMX → Start)
-- Dim ambient lighting — the beam must be clearly visible to the camera against the floor
-- The beam should be aimed at the floor within the camera's field of view, not directly at the camera
+- For the optional Verify step: surveyed ArUco markers on the stage (see Example D)
 
-**Part 1 — Pan/Tilt Discovery and Grid Calibration**
+**Steps:**
 
-1. **Open the calibration panel** — Go to the Layout tab. Double-click the moving head fixture you want to calibrate. In the edit dialog, click the **Calibrate** button. The calibration wizard opens showing the fixture name, current calibration status (if any), and available calibration modes.
+1. **Open Calibrate** — Layout tab → double-click the moving head → **Calibrate** → **Set Home and Movement Direction**.
 
-![Calibration panel before starting — shows fixture name and calibration options](screenshots/example-c-calibrate-panel.png)
+2. **Set Home** — Drive the head with the 16-bit **Pan** and **Tilt** sliders until the beam points along the fixture's rotation-forward: the direction its layout rotation says it faces. **Beam ON** lights the lamp while you adjust. Click **Confirm Home**.
+   - Take care here: every aim is measured from Home, so an error of a few degrees at Home shows up in every aim.
 
-2. **Choose beam color** — Select a color that contrasts well with your floor surface:
-   - **Green** works best on dark floors (wood, dark carpet)
-   - **Magenta** works best on light floors (white, concrete)
-   - **Red** or **Blue** are alternatives if the default choices blend with your environment
-   - The color matters because the camera uses color filtering to isolate the beam from ambient light
+3. **Movement Direction** — The head returns to Home, pauses for 2 seconds, then slews 90° in pan. Answer whether the beam started to move **left** or **right**. It then does the same in tilt: **down** or **up**. Use **Show me again** if you missed it. Review the answers and save.
 
-3. **Run discovery** — Click **Start Calibration**. The system runs an automatic discovery sequence:
-   - **Phase 1 — Coarse grid scan:** The fixture sweeps through ~40 pan/tilt positions (8 columns x 5 rows) across its full range. The camera watches for the beam appearing on the floor after each move.
-   - **Phase 2 — Fine refinement:** Once the beam is found, the system spirals outward from that position to refine the exact center of the visible region.
-   - Discovery typically completes in 30-60 seconds. The progress indicator shows "Discovering..." with the current scan position.
+4. **Verify (optional)** — **Calibrate → Verify** steps through the surveyed markers. For each one, click **Aim & Lamp On** and mark **Hit**, **Miss** or **Skip** by eye. **Verify PASS** means no misses.
 
-![Discovery in progress — coarse grid scan with camera watching for beam](screenshots/example-c-discovery.png)
+5. **Use it** — Track actions, spatial effects, the gyro and phone remotes, and `POST /api/mover/<fid>/aim` all aim through Home and Movement Direction from now on. Both are saved with the fixture and included in project exports (.slyshow).
 
-4. **BFS mapping** — After discovery, the system automatically maps the full visible region:
-   - Starting from the discovered beam position, it steps in 4 directions (up/down/left/right in pan/tilt space)
-   - At each position, the camera captures a frame and detects the beam centroid
-   - The system records the beam's pixel position and converts it to stage millimeters using the camera's homography
-   - Mapping stops at boundaries where the beam leaves the camera's field of view or falls off the stage
-   - Collects up to 60 sample positions, typically completing in 2-3 minutes
-   - The system uses adaptive settle times (0.8-2.5s) per move and double-capture verification to ensure the beam has stopped before recording
-
-5. **Grid build and review** — The collected samples are compiled into a bilinear interpolation grid:
-   - The calibration summary displays:
-     - **Sample count:** Number of successfully detected positions (aim for 30+)
-     - **Pan range:** Normalized range (e.g., 0.15-0.85 means the beam is visible across 70% of pan range)
-     - **Tilt range:** Normalized range
-     - **Grid density:** How finely the grid was sampled
-   - The grid enables fast forward lookup: given a (pan, tilt) value, compute the stage (X, Y) where the beam lands
-
-![Grid calibration complete — summary showing sample count, pan/tilt range, and grid density](screenshots/example-c-grid-result.png)
-
-**Part 2 — Light Map Calibration (stage coordinates to pan/tilt lookup)**
-
-6. **Build the light map** — Click **Build Light Map**. This extends the calibration by sweeping a systematic 20x15 grid across the discovered visible region:
-   - For each grid position, the fixture moves to the pan/tilt value
-   - The camera detects the beam and records the exact stage X/Y/Z where it lands
-   - This builds a comprehensive (pan, tilt) → (stageX, stageY, stageZ) lookup table
-   - Progress shows as "Building light map... N/300" with real-time updates
-   - Typical completion time: 5-10 minutes for a full 20x15 grid
-
-![Light map build in progress — systematic sweep with stage coordinate mapping](screenshots/example-c-light-map.png)
-
-7. **Verify inverse lookup** — After the light map is built, use the **Aim** button to test the inverse mapping:
-   - Enter a target stage position (e.g., center stage: X=3000, Y=2000, Z=0)
-   - Click **Aim** — the system uses inverse-distance weighted interpolation of the 4 nearest light map samples to compute the exact pan/tilt values
-   - The fixture moves to the computed position
-   - Verify visually that the beam lands on (or very near) the target point on stage
-   - Try 3-4 different targets across the stage to confirm accuracy
-   - Good calibration should place the beam within 100-200mm of the target at typical stage distances
-
-![Aim verification — beam aimed at target stage position using calibrated light map](screenshots/example-c-aim-verify.png)
-
-8. **Save calibration** — Calibration data is automatically saved with the fixture. The light map and grid data persist across sessions and are included in project file exports (.slyshow).
-   - Track actions use the light map to aim at detected people
-   - Pan/Tilt Move actions use it for smooth interpolated sweeps
-   - The 3D viewport uses it to render accurate beam cone directions
-
-**Manual calibration (alternative — no camera required):**
-
-If automated calibration isn't available (no camera, or camera can't see the beam), use the manual calibration wizard:
-
-1. Layout tab → double-click mover → click **Manual Calibrate**
-2. **Define marker positions** — Add 4-6 physical markers at known stage positions. Enter each marker's X, Y, Z coordinates (in mm). Spread markers across the stage: front-left, front-right, back-center at minimum.
-3. **Jog to each marker** — For each marker, use the pan/tilt sliders to manually aim the beam until it lands exactly on the physical marker. Click **Record** to save the (pan, tilt) → (stageX, stageY, stageZ) sample.
-4. **Add at least 4 samples** spread across the stage for a good affine fit. More samples (6+) improve accuracy, especially at stage edges.
-5. Click **Compute** — the system fits a 3D affine transform from your samples:
-   - `pan = a1*stageX + b1*stageY + c1*stageZ + d1`
-   - `tilt = a2*stageX + b2*stageY + c2*stageZ + d2`
-   - The affine transform extrapolates beyond calibrated points for full-stage coverage
-
-**When to re-calibrate:**
-- Fixture physically moved to a new position or angle
-- Venue change (different stage dimensions or floor surface)
-- After firmware update that changes pan/tilt range or motor behavior
-- If aim accuracy degrades over time (motor drift)
-- After changing the fixture's mounting orientation (upright vs. inverted)
+**When to redo it:**
+- The fixture was moved, re-hung or re-angled (also update its position and rotation on the layout)
+- The fixture's mounting changed (upright vs. inverted)
+- A firmware or profile change altered its pan/tilt ranges or direction
+- Verify reports misses
 
 ---
 
 ### Example D: Camera Calibration with ArUco Markers (#380)
 
-Calibrate a camera so pixel coordinates can be mapped to real stage positions. This is a prerequisite for beam detection, person tracking, and mover calibration — without it, the system cannot convert what the camera sees into real-world stage millimeters.
+Calibrate a camera so pixel coordinates can be mapped to real stage positions. This is a prerequisite for beam detection, person tracking, and the marker targets used by mover Verify — without it, the system cannot convert what the camera sees into real-world stage millimeters.
 
 **Prerequisites:**
 - Camera node online and reachable on the network (deploy firmware from the Firmware tab if needed)
@@ -333,8 +267,8 @@ Calibrate a camera so pixel coordinates can be mapped to real stage positions. T
    - The camera fixture badge updates to show a green "Cal" checkmark
    - All features that depend on pixel-to-stage conversion now use this calibration:
      - **Person tracking:** Detected bounding boxes are converted to stage positions
-     - **Beam detection:** Beam centroids become stage coordinates for mover calibration
-     - **Mover calibration:** The entire mover calibration wizard (Example C) requires this
+     - **Beam detection:** Beam centroids become stage coordinates
+     - **Surveyed markers:** The ArUco markers become the targets for mover Verify (Example C)
    - Calibration data is included in project file exports (.slyshow) for portability
 
 **Tips for accurate calibration:**
@@ -358,7 +292,7 @@ Use the built-in **Spotlight: Follow Person** preset to make moving heads automa
 - At least one camera node online with person detection working (verify with a manual Scan first)
 - At least one DMX moving head fixture placed on the Layout tab
 - Camera calibration complete (see Example D) for accurate stage positioning
-- Mover calibration complete (see Example C) for accurate pan/tilt aiming
+- Mover aim setup complete (see Example C) for accurate pan/tilt aiming
 - Art-Net/sACN engine running
 
 **Steps:**

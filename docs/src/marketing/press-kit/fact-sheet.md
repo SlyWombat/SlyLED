@@ -37,10 +37,10 @@ AI calibration.
 
 ## Why it's novel
 
-- **Camera-auto-calibrated moving heads.** A $30 USB webcam replaces
-  $15k–$60k beacon/wand/trackball systems. The four-tier calibration
-  ladder (discovery → battleship grid → blink-confirm → ArUco verify)
-  ships as a single "Calibrate" button.
+- **Camera tracking without tracking hardware.** A $30 USB webcam
+  replaces $15k–$60k beacon/wand/trackball systems. Each moving head is
+  set up in two steps (save Home, confirm pan/tilt direction); the
+  camera finds performers and the heads follow.
 - **Local-first vision AI.** Camera auto-tune, person tracking, and
   depth estimation all run on the operator's machine. No cloud. No
   API keys. No telemetry.

@@ -24,7 +24,7 @@
 19. [API Quick Reference](#19-api)
 20. [Glossary](#glossary)
 21. [Appendix A — Camera Calibration Pipeline](#appendix-a)
-22. [Appendix B — Moving-Head Calibration Pipeline](#appendix-b)
+22. [Appendix B — Moving-Head Aim Setup](#appendix-b)
 23. [Appendix C — Documentation Maintenance](#appendix-c)
 24. [Appendix D — Idle Behaviour](#appendix-d)
 25. [Appendix E — Remote Control: Android Phone & Gyro Gyro](#appendix-e)
@@ -222,21 +222,21 @@ Click **Save**. The object appears as a labeled rectangle on the canvas.
 
 ---
 
-### Step 9 — Run Mover Calibration
+### Step 9 — Set Up Mover Aim
 
-Before the moving heads can accurately track positions, calibrate each one. This step requires the camera nodes to be positioned on the layout (Step 7) and the DMX engine running (Step 3b).
+Before the moving heads can aim at stage positions, give each one a Home and a Movement Direction. No camera is needed for this step; the DMX engine must be running (Step 3b).
 
 In the **Layout** tab, double-click `MH1 SL`. Click **Calibrate**.
 
 ![Calibration buttons in fixture edit dialog](screenshots/walkthrough/07-calibrate-buttons.png)
-![Calibration wizard UI](screenshots/walkthrough/07-calibrate-ui.png)
 
-- Select **Green** as the beam color (good contrast on dark floors)
-- Click **Start Calibration**
-- The wizard runs automatically through eight phases: warmup → discovery → blink-confirm → mapping/convergence → grid build → verification sweep → model fit → held-out parametric gate → save
+- Choose **Set Home and Movement Direction**
+- Drive the beam with the **Pan** and **Tilt** sliders until it points the way the fixture faces on the layout, then click **Confirm Home**
+- Answer the two direction questions: which way the beam started to move on the 90° pan slew (left or right) and on the tilt slew (down or up), then save
+- Optional: **Calibrate → Verify** aims the head at each surveyed ArUco marker so you can mark Hit or Miss
 - Repeat for `MH2 SR`
 
-Calibration typically takes 2–4 minutes per head. For the complete phase-by-phase reference — what each phase does, how long it should take, what fallbacks exist, and what to check when a phase stalls — see [Appendix B — Moving-Head Calibration Pipeline](#appendix-b--moving-head-calibration-pipeline-draft).
+This takes a minute or two per head. For what each step does and how the aim model works, see [Appendix B — Moving-Head Aim Setup](#appendix-b).
 
 ---
 
@@ -913,7 +913,7 @@ profile name under the fixture's **Edit Profile** button.
     colour; that's now handled at the lowest level (`set_fixture_rgb`)
     and every render path benefits.
 - **Pan range** / **Tilt range** — maximum mechanical sweep in
-  degrees. Used by mover calibration to normalise DMX→angle.
+  degrees. Used by the moving-head aim model to convert DMX to angle.
 - **Beam width** — degrees of the beam cone. Used for 3D beam-cone
   rendering and for marker-coverage prediction.
 
@@ -948,7 +948,7 @@ value ranges mean to the fixture:
 - **WheelSlot** — colour or gobo wheel position. Range `[min, max]`,
   label (`"Red"`, `"Open"`, `"Pattern 3"`), and — for colour wheels —
   an optional **`color` hex** like `#FF0000`. The orchestrator's
-  RGB→slot resolver (used by show bake and mover calibration) picks
+  RGB→slot resolver (used by show bake and live DMX colour output) picks
   the closest-matching slot by Euclidean distance in RGB space, so
   every colour-labelled slot needs the hex filled in. Without the
   hex the RGB pipeline silently falls through to slot 0 (white/open),
@@ -1144,7 +1144,7 @@ when the preset installs it (chapter 6).
 
 Camera nodes are Orange Pi or Raspberry Pi single-board computers
 with **USB cameras**. They provide live snapshots and AI-powered
-object detection for stage setup, mover calibration, and live person
+object detection for stage setup, the marker targets used by mover Verify, and live person
 tracking via the Spotlight Follow Person preset.
 
 The current production camera firmware is **v1.6.3** (paired with
@@ -1243,29 +1243,11 @@ By default only **Person** is selected. Adding more classes has zero performance
 
 ### Mover Calibration
 
-The mover calibration wizard builds an interpolation grid that maps every stage position to the exact pan/tilt angles required for a DMX moving head. A positioned camera node is required.
+Moving heads no longer need a camera to be aimed. Each head gets a **Home** and a **Movement Direction** from **Calibrate** in its edit dialog, and the orchestrator computes pan/tilt from those plus the fixture's layout position and rotation. See [Appendix B — Moving-Head Aim Setup](#appendix-b).
 
-**Prerequisites:**
-- At least one camera node positioned on the Layout tab
-- Art-Net engine running (`POST /api/dmx/start`)
-- Moving head fixture placed on the layout with its profile configured
-
-**Starting calibration:**
-1. Go to the **Layout** tab and double-click a DMX moving head fixture
-2. Click the **Calibrate** button in the fixture edit dialog
-3. Choose a beam color — options are Green, Magenta, Red, Blue (pick one that contrasts with your stage)
-4. Click **Start Calibration** — the wizard takes over automatically
-
-**What happens automatically:**
-1. **Discover** — the head sweeps through a coarse pan/tilt grid; the camera detects where the beam lands on the stage floor
-2. **Map visible region** — the pan/tilt range that keeps the beam within the camera's field of view is identified
-3. **Build interpolation grid** — the head systematically samples points across the visible region; at each point the camera records the exact stage coordinates
-
-**Progress:** A real-time progress panel shows the current phase, percentage complete, and a live thumbnail from the camera.
-
-**Result:** The interpolation grid is saved to the fixture and used automatically by the Track action and any Pan/Tilt Move actions to convert stage-space coordinates into hardware pan/tilt values.
-
-> **Tip:** Run calibration in dim ambient lighting so the beam is clearly visible to the camera. Use the **Beam Color** option that gives the highest contrast against your floor surface.
+Cameras still help in two ways:
+- **Surveyed ArUco markers** (Appendix A) are the targets for **Calibrate → Verify**, which aims the head at each marker so you can confirm it by eye.
+- **Tracking** (above) gives the Track action moving subjects to aim at.
 
 ### Fixture Orientation Test
 
@@ -1438,7 +1420,7 @@ Make DMX moving heads automatically follow people detected by a camera.
 - At least one DMX moving head fixture placed on the Layout tab
 - Moving head profile configured with pan/tilt range
 - Art-Net/sACN engine running (Settings → DMX → Start)
-- Mover calibration completed (see Example C) for accurate aiming
+- Mover aim setup completed (Home and Movement Direction, see Example C) for accurate aiming
 
 **Steps:**
 
@@ -1475,8 +1457,8 @@ Make DMX moving heads automatically follow people detected by a camera.
 | Problem | Solution |
 |---------|----------|
 | No person markers in 3D | Check camera node status — is tracking running? Try a manual Scan to verify detection works. |
-| Person detected but heads don't move | Check Art-Net engine is running. Check mover calibration. Verify timeline playback is active. |
-| Heads light up but aim at wrong position | Run mover calibration (Example C). Without calibration, the system uses geometric estimates which may be inaccurate. |
+| Person detected but heads don't move | Check Art-Net engine is running. Check the head has Home and Movement Direction set (Example C). Verify timeline playback is active. |
+| Heads light up but aim at wrong position | Check the fixture's position and rotation on the layout, then redo Home and Movement Direction and run Verify (Example C). |
 | Heads respond with delay | Normal — detection runs at 2 fps with ~1s capture latency. Temporal objects have 5s TTL. |
 
 ---
@@ -1585,106 +1567,40 @@ Make moving heads follow a virtual object sweeping across the stage — no camer
 
 ---
 
-### Example C: Manual Mover Calibration (#381)
+### Example C: Moving-Head Aim Setup (#381)
 
-Calibrate a moving head so the system knows exactly where its beam lands for any pan/tilt position. This two-part process first discovers the beam's visible range (pan/tilt grid) and then builds a light map that maps every pan/tilt position to real stage coordinates.
+Give a moving head what it needs to aim at any stage position: a **Home** and a **Movement Direction**. No camera is needed. This replaces the camera-driven grid and light-map calibration, which was removed in #784; see [Appendix B](#appendix-b) for the aim model.
 
 **Prerequisites:**
-- At least one camera node online and positioned on the Layout tab
-- Camera calibration complete — the camera must have a valid stage map (see Example D)
-- Moving head fixture added in Setup and positioned on the Layout tab
+- Moving head added in Setup with a DMX profile that has pan and tilt ranges
+- Fixture placed on the Layout tab at its real position, with its rotation set to the way it faces
 - Art-Net/sACN engine running (Settings → DMX → Start)
-- Dim ambient lighting — the beam must be clearly visible to the camera against the floor
-- The beam should be aimed at the floor within the camera's field of view, not directly at the camera
+- For the optional Verify step: surveyed ArUco markers on the stage (see Example D)
 
-**Part 1 — Pan/Tilt Discovery and Grid Calibration**
+**Steps:**
 
-1. **Open the calibration panel** — Go to the Layout tab. Double-click the moving head fixture you want to calibrate. In the edit dialog, click the **Calibrate** button. The calibration wizard opens showing the fixture name, current calibration status (if any), and available calibration modes.
+1. **Open Calibrate** — Layout tab → double-click the moving head → **Calibrate** → **Set Home and Movement Direction**.
 
-![Calibration panel before starting — shows fixture name and calibration options](screenshots/example-c-calibrate-panel.png)
+2. **Set Home** — Drive the head with the 16-bit **Pan** and **Tilt** sliders until the beam points along the fixture's rotation-forward: the direction its layout rotation says it faces. **Beam ON** lights the lamp while you adjust. Click **Confirm Home**.
+   - Take care here: every aim is measured from Home, so an error of a few degrees at Home shows up in every aim.
 
-2. **Choose beam color** — Select a color that contrasts well with your floor surface:
-   - **Green** works best on dark floors (wood, dark carpet)
-   - **Magenta** works best on light floors (white, concrete)
-   - **Red** or **Blue** are alternatives if the default choices blend with your environment
-   - The color matters because the camera uses color filtering to isolate the beam from ambient light
+3. **Movement Direction** — The head returns to Home, pauses for 2 seconds, then slews 90° in pan. Answer whether the beam started to move **left** or **right**. It then does the same in tilt: **down** or **up**. Use **Show me again** if you missed it. Review the answers and save.
 
-3. **Run discovery** — Click **Start Calibration**. The system runs an automatic discovery sequence:
-   - **Phase 1 — Coarse grid scan:** The fixture sweeps through ~40 pan/tilt positions (8 columns x 5 rows) across its full range. The camera watches for the beam appearing on the floor after each move.
-   - **Phase 2 — Fine refinement:** Once the beam is found, the system spirals outward from that position to refine the exact center of the visible region.
-   - Discovery typically completes in 30-60 seconds. The progress indicator shows "Discovering..." with the current scan position.
+4. **Verify (optional)** — **Calibrate → Verify** steps through the surveyed markers. For each one, click **Aim & Lamp On** and mark **Hit**, **Miss** or **Skip** by eye. **Verify PASS** means no misses.
 
-![Discovery in progress — coarse grid scan with camera watching for beam](screenshots/example-c-discovery.png)
+5. **Use it** — Track actions, spatial effects, the gyro and phone remotes, and `POST /api/mover/<fid>/aim` all aim through Home and Movement Direction from now on. Both are saved with the fixture and included in project exports (.slyshow).
 
-4. **BFS mapping** — After discovery, the system automatically maps the full visible region:
-   - Starting from the discovered beam position, it steps in 4 directions (up/down/left/right in pan/tilt space)
-   - At each position, the camera captures a frame and detects the beam centroid
-   - The system records the beam's pixel position and converts it to stage millimeters using the camera's homography
-   - Mapping stops at boundaries where the beam leaves the camera's field of view or falls off the stage
-   - Collects up to 60 sample positions, typically completing in 2-3 minutes
-   - The system uses adaptive settle times (0.8-2.5s) per move and double-capture verification to ensure the beam has stopped before recording
-
-5. **Grid build and review** — The collected samples are compiled into a bilinear interpolation grid:
-   - The calibration summary displays:
-     - **Sample count:** Number of successfully detected positions (aim for 30+)
-     - **Pan range:** Normalized range (e.g., 0.15-0.85 means the beam is visible across 70% of pan range)
-     - **Tilt range:** Normalized range
-     - **Grid density:** How finely the grid was sampled
-   - The grid enables fast forward lookup: given a (pan, tilt) value, compute the stage (X, Y) where the beam lands
-
-![Grid calibration complete — summary showing sample count, pan/tilt range, and grid density](screenshots/example-c-grid-result.png)
-
-**Part 2 — Light Map Calibration (stage coordinates to pan/tilt lookup)**
-
-6. **Build the light map** — Click **Build Light Map**. This extends the calibration by sweeping a systematic 20x15 grid across the discovered visible region:
-   - For each grid position, the fixture moves to the pan/tilt value
-   - The camera detects the beam and records the exact stage X/Y/Z where it lands
-   - This builds a comprehensive (pan, tilt) → (stageX, stageY, stageZ) lookup table
-   - Progress shows as "Building light map... N/300" with real-time updates
-   - Typical completion time: 5-10 minutes for a full 20x15 grid
-
-![Light map build in progress — systematic sweep with stage coordinate mapping](screenshots/example-c-light-map.png)
-
-7. **Verify inverse lookup** — After the light map is built, use the **Aim** button to test the inverse mapping:
-   - Enter a target stage position (e.g., center stage: X=3000, Y=2000, Z=0)
-   - Click **Aim** — the system uses inverse-distance weighted interpolation of the 4 nearest light map samples to compute the exact pan/tilt values
-   - The fixture moves to the computed position
-   - Verify visually that the beam lands on (or very near) the target point on stage
-   - Try 3-4 different targets across the stage to confirm accuracy
-   - Good calibration should place the beam within 100-200mm of the target at typical stage distances
-
-![Aim verification — beam aimed at target stage position using calibrated light map](screenshots/example-c-aim-verify.png)
-
-8. **Save calibration** — Calibration data is automatically saved with the fixture. The light map and grid data persist across sessions and are included in project file exports (.slyshow).
-   - Track actions use the light map to aim at detected people
-   - Pan/Tilt Move actions use it for smooth interpolated sweeps
-   - The 3D viewport uses it to render accurate beam cone directions
-
-**Manual calibration (alternative — no camera required):**
-
-If automated calibration isn't available (no camera, or camera can't see the beam), use the manual calibration wizard:
-
-1. Layout tab → double-click mover → click **Manual Calibrate**
-2. **Define marker positions** — Add 4-6 physical markers at known stage positions. Enter each marker's X, Y, Z coordinates (in mm). Spread markers across the stage: front-left, front-right, back-center at minimum.
-3. **Jog to each marker** — For each marker, use the pan/tilt sliders to manually aim the beam until it lands exactly on the physical marker. Click **Record** to save the (pan, tilt) → (stageX, stageY, stageZ) sample.
-4. **Add at least 4 samples** spread across the stage for a good affine fit. More samples (6+) improve accuracy, especially at stage edges.
-5. Click **Compute** — the system fits a 3D affine transform from your samples:
-   - `pan = a1*stageX + b1*stageY + c1*stageZ + d1`
-   - `tilt = a2*stageX + b2*stageY + c2*stageZ + d2`
-   - The affine transform extrapolates beyond calibrated points for full-stage coverage
-
-**When to re-calibrate:**
-- Fixture physically moved to a new position or angle
-- Venue change (different stage dimensions or floor surface)
-- After firmware update that changes pan/tilt range or motor behavior
-- If aim accuracy degrades over time (motor drift)
-- After changing the fixture's mounting orientation (upright vs. inverted)
+**When to redo it:**
+- The fixture was moved, re-hung or re-angled (also update its position and rotation on the layout)
+- The fixture's mounting changed (upright vs. inverted)
+- A firmware or profile change altered its pan/tilt ranges or direction
+- Verify reports misses
 
 ---
 
 ### Example D: Camera Calibration with ArUco Markers (#380)
 
-Calibrate a camera so pixel coordinates can be mapped to real stage positions. This is a prerequisite for beam detection, person tracking, and mover calibration — without it, the system cannot convert what the camera sees into real-world stage millimeters.
+Calibrate a camera so pixel coordinates can be mapped to real stage positions. This is a prerequisite for beam detection, person tracking, and the marker targets used by mover Verify — without it, the system cannot convert what the camera sees into real-world stage millimeters.
 
 **Prerequisites:**
 - Camera node online and reachable on the network (deploy firmware from the Firmware tab if needed)
@@ -1762,8 +1678,8 @@ Calibrate a camera so pixel coordinates can be mapped to real stage positions. T
    - The camera fixture badge updates to show a green "Cal" checkmark
    - All features that depend on pixel-to-stage conversion now use this calibration:
      - **Person tracking:** Detected bounding boxes are converted to stage positions
-     - **Beam detection:** Beam centroids become stage coordinates for mover calibration
-     - **Mover calibration:** The entire mover calibration wizard (Example C) requires this
+     - **Beam detection:** Beam centroids become stage coordinates
+     - **Surveyed markers:** The ArUco markers become the targets for mover Verify (Example C)
    - Calibration data is included in project file exports (.slyshow) for portability
 
 **Tips for accurate calibration:**
@@ -1787,7 +1703,7 @@ Use the built-in **Spotlight: Follow Person** preset to make moving heads automa
 - At least one camera node online with person detection working (verify with a manual Scan first)
 - At least one DMX moving head fixture placed on the Layout tab
 - Camera calibration complete (see Example D) for accurate stage positioning
-- Mover calibration complete (see Example C) for accurate pan/tilt aiming
+- Mover aim setup complete (see Example C) for accurate pan/tilt aiming
 - Art-Net/sACN engine running
 
 **Steps:**
@@ -1888,7 +1804,7 @@ Use the built-in **Spotlight: Follow Person** preset to make moving heads automa
 
 ## 20. Glossary
 
-SlyLED touches lighting, networking, computer vision, and embedded firmware — which means a lot of acronyms and jargon. This section expands every acronym used elsewhere in the manual and defines the domain terms that don't have a literal expansion ("baking", "universe", "blink-confirm", etc.).
+SlyLED touches lighting, networking, computer vision, and embedded firmware — which means a lot of acronyms and jargon. This section expands every acronym used elsewhere in the manual and defines the domain terms that don't have a literal expansion ("baking", "universe", "Home", etc.).
 
 Entries are alphabetised on the **Term** column. For acronyms that cluster around a common concept (e.g. `RX` / `RY` / `RZ`) the cluster appears under the first member.
 
@@ -1900,9 +1816,6 @@ Entries are alphabetised on the **Term** column. For acronyms that cluster aroun
 | **ArtDMX** | Art-Net DMX packet | One 512-channel Art-Net data packet. | §2 Walkthrough Step 3b. |
 | **ArtPoll** | Art-Net discovery packet | The Art-Net discovery broadcast used to find bridges. | §2 Walkthrough Step 3a. |
 | **baking** | — | Compiling a timeline into a pre-computed DMX scene stream so playback doesn't need to recompute effects on every frame. | §10 Baking & Playback. |
-| **battleship search** | — | Calibration-discovery strategy that probes a coarse grid across the full pan/tilt range before refining — faster than a dense scan when the beam's reachable region is small. | Appendix B §B.3 Discovery. |
-| **BFS** | Breadth-First Search | Graph-traversal algorithm that explores outward from a seed point one ring at a time. Used in mover calibration to map the visible-region boundary from a first detected beam position. | Appendix B §B.3 Mapping. |
-| **blink-confirm** | — | Reflection-rejection check: after detecting a candidate beam pixel, nudge pan and tilt slightly and verify the detected pixel actually moves. A reflection stays put; a real beam moves. | Appendix B §B.3; issue #658. |
 | **CLI** | Command-Line Interface | A text shell interface (e.g. `arduino-cli`, `gh`, PowerShell, bash). The orchestrator's build/flash flow is driven through CLI tools rather than IDEs. | §15 Firmware; CLAUDE.md build commands. |
 | **CPU** | Central Processing Unit | The main processor. CPU0 / CPU1 distinguish the two cores on the ESP32 (WiFi pinned to one, FastLED pinned to the other). | §14 Camera Nodes; CLAUDE.md hardware quirks. |
 | **CRGB** | Color RGB | FastLED's C++ struct for a single RGB pixel. | Firmware modules (`GigaLED.h`). |
@@ -1914,7 +1827,7 @@ Entries are alphabetised on the **Term** column. For acronyms that cluster aroun
 | **DHCP** | Dynamic Host Configuration Protocol | How devices on a network get an IP address. The board's hostname shows up in DHCP so routers list it by name. | §14 Camera Nodes deployment. |
 | **DMX** | Digital Multiplex | Industry-standard lighting-control protocol — 512 channels per universe, carried over a twisted-pair cable or over Ethernet (Art-Net / sACN). | §2 Walkthrough; §12 DMX Profiles; Appendix B. |
 | **DNS** | Domain Name System | The naming layer that resolves a hostname to an IP address. SlyLED relies on **mDNS** (zero-config DNS over multicast) for peer-name resolution on the LAN. | §14 Camera Nodes deployment. |
-| **DOF** | Degrees of Freedom | Independent axes a system can move along. SlyLED's parametric mover model has 6 DOF (yaw, pitch, roll, pan offset, tilt offset, plus scale). | Appendix B §B.3 Model fit. |
+| **DOF** | Degrees of Freedom | Independent axes a system can move along. A moving head has two (pan and tilt); a fixture's pose in stage space has six (x, y, z and three rotations). | Appendix B §B.2. |
 | **EEPROM** | Electrically Erasable Programmable Read-Only Memory | Flash-backed non-volatile key/value storage on the D1 Mini (the ESP32 uses NVS instead). Each child board persists its hostname, string config, and per-string GPIO/length there. | §4 Fixture Setup; CLAUDE.md per-board limits. |
 | **ESP32** | — | Espressif microcontroller family used for LED-performer nodes (WiFi + dual-core, up to 8 LED strings). | §4 Fixture Setup; §15 Firmware. |
 | **extrinsic** | — | A camera's pose (position + rotation) in stage/world space. The solvePnP output. Pair with **intrinsic**. | Appendix A §A.4. |
@@ -1925,21 +1838,21 @@ Entries are alphabetised on the **Term** column. For acronyms that cluster aroun
 | **FQBN** | Fully Qualified Board Name | The arduino-cli identifier for a board target, e.g. `arduino:mbed_giga:giga`. | §15 Firmware. |
 | **GET / POST / PUT / DELETE** | — | HTTP methods. GET reads, POST creates/triggers, PUT updates, DELETE removes. | §19 API Quick Reference. |
 | **GPIO** | General-Purpose Input/Output | A configurable pin on a microcontroller — used for LED data lines on the ESP32. | §4 Fixture Setup (ESP32 only). |
+| **Home** | — | The saved DMX pan/tilt pose at which a moving head's beam points along its layout rotation. Every aim is computed from it, together with the Movement Direction. | Appendix B §B.3. |
 | **homography** | — | A 3×3 matrix that maps points on one plane to points on another via projective transform. SlyLED uses a pixel↔floor homography as a fast alternative to full 3D extrinsics during calibration. | Appendix A §A.4. |
 | **HSV** | Hue, Saturation, Value | A colour representation used for colour-filter beam detection (hue bands identify "the green beam" regardless of brightness). | Appendix A §A.8 Beam detection. |
 | **HTML** | HyperText Markup Language | The markup the SPA is built from. | §3 Platform Guide. |
 | **HTTP** | HyperText Transfer Protocol | The request/response protocol behind every `/api/*` call and every config page served by the orchestrator, performers, and camera nodes. | §19 API Quick Reference; throughout. |
 | **HUD** | Heads-Up Display | An overlay showing live state (used in the 3D viewport). | §5 Stage Layout. |
 | **ID** | Identifier | Any short key that uniquely names something (fixture ID, ArUco marker ID, etc.). | Throughout. |
-| **IK** | Inverse Kinematics | Given a target point, compute the pan/tilt values that aim the beam there. The parametric mover model provides IK once calibration completes. | Appendix B §B.3 Model fit. |
+| **IK** | Inverse Kinematics | Given a target point, compute the pan/tilt values that aim the beam there. SlyLED's IK is the slope-from-home aim model in `desktop/shared/aim/`. | Appendix B §B.6. |
 | **intrinsic** | — | A camera's internal optical parameters: focal length (`fx`, `fy`), principal point (`cx`, `cy`), and lens distortion. Independent of where the camera is — that's the **extrinsic**. | Appendix A §A.3. |
 | **IP** | Internet Protocol | Addressing scheme for networked devices (`192.168.x.y`). | §14 Camera Nodes. |
 | **JPEG** | Joint Photographic Experts Group | Compressed image format used for camera snapshots. | §14 Camera Nodes. |
 | **JSON** | JavaScript Object Notation | The text format used for API request/response bodies and persisted data files. | §19 API Quick Reference. |
-| **kinematic model** | — | Mathematical model that describes how a fixture's motors translate pan/tilt DMX values into an aim direction in stage space. SlyLED fits a 6-DOF kinematic model per calibrated moving head. | Appendix B §B.3. |
+| **kinematic model** | — | Mathematical model that describes how a fixture's motors translate pan/tilt DMX values into an aim direction in stage space. SlyLED uses a slope-from-home model anchored at each head's Home and Movement Direction. | Appendix B §B.6. |
 | **LAN** | Local Area Network | The physical/WiFi network the orchestrator and performers share. | §2 Walkthrough. |
 | **LED** | Light-Emitting Diode | Addressable RGB LEDs (WS2812B and similar) are the primary fixture type. | §4 Fixture Setup. |
-| **LM** | Levenberg–Marquardt | Nonlinear least-squares solver used to fit the parametric mover model to calibration samples. | Appendix B §B.3 Model fit. |
 | **LSQ** | Least-Squares | The fitting technique LM refines. When calibration falls back to "median-based" fitting, it's because LSQ wouldn't converge. | Appendix A §A.6. |
 | **MAC** | Media Access Control | A hardware-unique 48-bit identifier baked into every WiFi/Ethernet interface. Performer hostnames are derived from the MAC (e.g. `SLYC-XXXX`). | §4 Fixture Setup; performer naming. |
 | **Mbed OS** | — | The real-time operating system running on the Arduino Giga R1. Explains why `analogWrite()` and some libraries behave differently on the Giga. | CLAUDE.md hardware quirks. |
@@ -1979,7 +1892,7 @@ Entries are alphabetised on the **Term** column. For acronyms that cluster aroun
 | **SVG** | Scalable Vector Graphics | Vector image format used by diagram exporters. | Appendix C. |
 | **TCP** | Transmission Control Protocol | Reliable, connection-based networking. HTTP traffic (config pages, API calls) rides on TCP. | UDP protocol discussion. |
 | **tiling** | — | Sliced-Aided Hyper-Inference (SAHI)-style detection: break a large image into overlapping patches, run the detector on each, stitch results. Improves small-object detection accuracy at the cost of runtime. Controlled by the `tile` option on `/scan`. | §14 Camera Nodes. |
-| **TTL** | Time-To-Live | A timeout after which a resource (e.g. a mover claim) auto-expires. Mover-control claims have a 15 s TTL. | Appendix B §B.7. |
+| **TTL** | Time-To-Live | A timeout after which a resource (e.g. a mover claim) auto-expires. Mover-control claims default to 12 s (Settings → Advanced → Calibration Timeouts). | Appendix B §B.8. |
 | **UDP** | User Datagram Protocol | Connectionless, best-effort networking. Used for all orchestrator↔performer traffic (discovery, actions, runner control) because it's low-latency and the wire protocol tolerates occasional packet loss. | Wire protocol; CLAUDE.md §UDP binary protocol. |
 | **UI** | User Interface | — | Throughout. |
 | **universe** | — | A DMX addressing space — 1–512 channels. A show typically spans multiple universes; Art-Net addresses them as `net.subnet.universe`. | §12 DMX Profiles. |
@@ -2000,7 +1913,7 @@ Entries are alphabetised on the **Term** column. For acronyms that cluster aroun
 
 ## Appendix A — Camera Calibration Pipeline (DRAFT)
 
-> ⚠ **DRAFT — assumes all in-flight work is merged.** This appendix describes the camera-calibration pipeline under the assumption that issues #610, #651–#661, and #357 are fully implemented. Some features documented below are **partially merged** today (notably full intrinsic calibration of every camera, dark-reference integration into the mover pipeline per #651, and the floor-view polygon target filter per #659). See `docs/DOCS_MAINTENANCE.md` for the current merge status and the criteria for removing this banner. Issue #662.
+> ⚠ **DRAFT — assumes all in-flight work is merged.** This appendix describes the camera-calibration pipeline under the assumption that issues #610, #651–#661, and #357 are fully implemented. Some features documented below are **partially merged** today (notably full intrinsic calibration of every camera and the floor-view polygon target filter per #659). See `docs/DOCS_MAINTENANCE.md` for the current merge status and the criteria for removing this banner. Issue #662.
 
 Camera calibration runs as a one-time setup per camera node and must be repeated whenever a camera is physically moved or re-aimed. It produces, per camera: an [intrinsic](#glossary) matrix **K** (focal length + principal point + distortion), an [extrinsic](#glossary) pose (stage-space position + rotation), and — for stages that will run point-cloud scans — a depth-anchor fit that corrects monocular depth to stage metric.
 
@@ -2180,13 +2093,13 @@ A dark-reference frame is a snapshot taken with all calibration beams off so tha
 
 **Expected timing** — ~100 ms per camera (V4L2 frame grab).
 
-**When it runs** — automatically at the start of each mover calibration run (see Appendix B §B.3). Can also be triggered manually before running beam-detect calls.
+**When it runs** — on demand, before beam-detect calls (for example from `tools/beam_detect_harness.py`). Moving-head aim setup (Appendix B) no longer uses the camera.
 
 **Fallback** — if the beam detector module is not available on the node, the endpoint returns 503 and the caller proceeds without dark-reference subtraction. Beam detection still works but is more sensitive to ambient light.
 
 ### A.6 Point cloud + multi-camera merge
 
-Point-cloud generation produces a 3D representation of the stage from monocular depth plus camera pose. It is optional — only needed for features that reason about stage surfaces (mover-calibration target filtering, tracking, spatial effects on arbitrary geometry).
+Point-cloud generation produces a 3D representation of the stage from monocular depth plus camera pose. It is optional — only needed for features that reason about stage surfaces (tracking, spatial effects on arbitrary geometry).
 
 **Camera-side endpoint** — `POST /point-cloud` with `{cam, maxPoints, maxDepthMm}`. Returns `{points: [[x,y,z,r,g,b], ...], pointCount, inferenceMs, calibrated, fovDeg}`.
 
@@ -2214,7 +2127,7 @@ The camera selects the metric model by default; the disparity model is a fallbac
 
 ### A.7 Surface analysis (RANSAC)
 
-After a merged point cloud is available, `desktop/shared/surface_analyzer.py` extracts structural surfaces so the orchestrator can reason about them (obstacle-aware target picking, beam-surface intersection for mover calibration).
+After a merged point cloud is available, `desktop/shared/surface_analyzer.py` extracts structural surfaces so the orchestrator can reason about them (walls, floor and obstacles, and beam-surface intersection).
 
 | Surface | Algorithm | Expected runtime | Failure mode |
 |---------|-----------|------------------|--------------|
@@ -2222,11 +2135,11 @@ After a merged point cloud is available, `desktop/shared/surface_analyzer.py` ex
 | Walls | RANSAC on non-floor points, 2-point vertical-plane fit, ≥50 inliers or ≥5%, max 4 walls | 500 ms–2 s total | Silent; fewer walls reported |
 | Obstacles | 300 mm XY grid + flood-fill, cluster size ≥20 points, classify as `pillar` if tall+thin else `obstacle` | 100–500 ms | Silent; sparse clusters rejected |
 
-**Ray-cast intersection** — `beam_surface_check()` answers "which surface does a beam ray hit first?" Used by mover calibration to interpret detected-beam pixels as stage points when the beam lands on a wall or pillar rather than the floor (see #585/#260). Typical runtime 10–50 ms.
+**Ray-cast intersection** — `beam_surface_check()` answers "which surface does a beam ray hit first?" It turns a detected-beam pixel into a stage point when the beam lands on a wall or pillar rather than the floor (see #585/#260). The mover-calibration pipeline that called it was removed in #784. Typical runtime 10–50 ms.
 
-### A.8 Beam detection (interface used by mover calibration)
+### A.8 Beam detection
 
-Beam detection is documented here because it is *how the camera pipeline feeds moving-head calibration* (Appendix B). The endpoints live on the camera node.
+Beam detection finds a lit beam spot in a camera frame. Moving-head aim setup (Appendix B) no longer depends on it; it remains available for diagnostics and tooling such as `tools/beam_detect_harness.py`. The endpoints live on the camera node.
 
 | Method | Path | Purpose | Typical runtime |
 |--------|------|---------|-----------------|
@@ -2298,336 +2211,154 @@ flowchart LR
 
 <a id="appendix-b"></a>
 
-## Appendix B — Moving-Head Calibration Pipeline
+## Appendix B — Moving-Head Aim Setup
 
-> Updated for orchestrator v1.7.83. The pipeline described here is
-> the post-#784 architecture: a single canonical aim-vector
-> (`aim_stage`, #806) is the source of truth for every head, the
-> `ParametricFixtureModel` + Levenberg–Marquardt fit (#488) is the
-> primary IK, and the legacy SMART pipeline that powered earlier
-> calibration releases has been retired. The phase-by-phase content
-> below has been ground-truthed against the current
-> `mover_calibrator.py` and `parametric_mover.py`.
+> Describes the aim model in `desktop/shared/aim/` (#784, #799). It replaced the
+> camera-driven calibration pipeline (beam discovery, BFS mapping, interpolation
+> grid, Levenberg–Marquardt fit), which #784 deleted. A moving head no longer
+> needs a camera to be aimed: it needs its layout position and rotation, a DMX
+> profile with pan/tilt ranges, a saved **Home**, and a **Movement Direction**.
 
-Moving-head calibration runs per [DMX](#glossary) moving-head fixture after the camera(s) covering its reachable region have been calibrated (Appendix A). It produces a sample set + parametric 6-[DOF](#glossary) [kinematic model](#glossary) that lets the orchestrator translate stage-space targets into exact pan/tilt DMX values, enabling [IK](#glossary) (inverse kinematics) for the Track action and spatial effects.
+Once a head has those, the orchestrator can turn any stage-space target into
+16-bit pan/tilt DMX. That is what the Track action, spatial effects, the gyro
+and phone remotes, and `POST /api/mover/<fid>/aim` all use.
 
-### B.1 Pipeline overview
+### B.1 Overview
 
 ```mermaid
 %%{init: {'theme':'neutral'}}%%
 flowchart TD
-    Start([Start Calibration]) --> Claim[Claim mover<br/>15s TTL]
-    Claim --> Warmup[1 — Warmup<br/>~30s]
-    Warmup --> Discovery{2 — Discovery<br/>45-55s}
-    Discovery -->|Battleship path| BS[Battleship 4x4 grid<br/>+ blink-confirm nudge<br/>~10-15s]
-    Discovery -->|Legacy path| Coarse[Coarse 10x7 scan<br/>+ fine spiral fallback<br/>~45-55s]
-    BS --> MapConv[3 — Mapping / Convergence<br/>35-50s]
-    Coarse --> MapConv
-    MapConv --> Grid[4 — Grid build<br/>&lt;1s]
-    Grid --> Verify[5 — Verification sweep<br/>3-5s advisory]
-    Verify --> Fit[6 — LM model fit<br/>verify_signs → single-combo LM<br/>&lt;1s]
-    Fit --> HoldOut{7 — Held-out<br/>parametric gate<br/>#654}
-    HoldOut -->|pass| Save[8 — Save +<br/>moverCalibrated=true]
-    HoldOut -->|fail| OperatorRetry[Accept / Retry prompt]
-    OperatorRetry -->|Retry| Discovery
-    OperatorRetry -->|Accept| Save
-    Save --> Release[Release claim + blackout]
-    Release --> Done([Complete])
-
-    Discovery -.->|no beam after 80 probes| Error
-    MapConv -.->|fewer than 6 samples| Error
-    Fit -.->|no sign combo fits| Error
-    Error[Phase error] --> Blackout[_cal_blackout<br/>512 zeros + release claim]
+    Place[Place the fixture on the Layout tab<br/>position + rotation + DMX profile] --> Home[Set Home<br/>beam along the fixture's rotation-forward]
+    Home --> Dir[Movement Direction<br/>90° pan slew: left or right?<br/>90° tilt slew: down or up?]
+    Dir --> Verify{Verify<br/>optional}
+    Verify -->|aim at each surveyed<br/>ArUco marker, Hit / Miss| Ready
+    Dir --> Ready([Ready: Track, spatial effects,<br/>gyro / phone, /api/mover/fid/aim])
 ```
 
-### B.2 Phase reference
+Both operator steps live behind the **Calibrate** button in the fixture's edit
+dialog (Layout tab). The diagram source is `docs/diagrams/mover-calibration-flow.mmd`.
 
-| # | Phase | Status string | Typical duration | Progress % | Fallback on failure |
-|---|-------|---------------|------------------|------------|---------------------|
-| 1 | Warmup | `warmup` | 30 s (configurable via `warmupSeconds`) | 2–8 | Log warning, continue without warmup |
-| 2 | Discovery (legacy) | `discovery` | 45–55 s | 10–30 | Abort with `error` status after 80 probes |
-| 2′ | Discovery (battleship) | `battleship` → `confirming` | 10–15 s | 10–25 | Abort with `error`; can fall back to legacy discovery |
-| 3 | Mapping (legacy BFS) | `mapping` | 35–50 s | 35–70 | Abort if <6 samples |
-| 3′ | Convergence (v2) | `sampling` | 30–60 s (N targets × ~1 s each) | 30–70 | Abort if convergence fails on multiple targets |
-| 4 | Grid build | `grid` | <1 s | ~80 | Abort if sample spread insufficient |
-| 5 | Verification sweep | `verification` | 3–5 s (3 held-out points) | ~90 | **Advisory only** — does not block save |
-| 6 | Model fit (LM) | `fitting` | <1 s | 85–95 | verify_signs first → single-combo LM; full four-combo fallback if a sign probe misses |
-| 7 | Held-out parametric gate (#654) | `holdout` | 2–5 s (N unseen targets) | 95–98 | Surface Accept/Retry prompt |
-| 8 | Save | `complete` | <1 s | 100 | Write error logged but does not affect moverCalibrated flag |
+### B.2 What each moving head needs
 
-Additional top-level statuses: `cancelled`, `error`, `done`.
+| Input | Where it comes from | Used for |
+|-------|---------------------|----------|
+| Position (x, y, z mm) | Layout tab placement | Direction from the fixture to a target |
+| Rotation `[rx, ry, rz]` | Fixture edit dialog (rotation convention in CLAUDE.md) | Which stage direction the beam points at Home |
+| DMX profile with `panRange` / `tiltRange` > 0 | DMX profile library (§12) | Degrees per DMX step on each axis |
+| Home (`homePanDmx16`, `homeTiltDmx16`) | **Set Home** (§B.3) | The DMX pose where the beam points along rotation-forward |
+| Movement Direction (`homeSecondary`) | **Movement Direction** (§B.4) | Which way increasing DMX moves the beam, per axis |
 
-```mermaid
-%%{init: {'theme':'neutral'}}%%
-stateDiagram-v2
-    [*] --> Idle
-    Idle --> Claimed: POST /claim
-    Claimed --> Warmup: start
-    Warmup --> Discovery
-    Discovery --> Confirming: candidate found<br/>(battleship path)
-    Confirming --> Discovery: nudge fails<br/>(#658 reflection)
-    Confirming --> Mapping: nudge confirms
-    Discovery --> Mapping: beam found<br/>(legacy path)
-    Mapping --> Grid: samples >= 6
-    Grid --> Verification
-    Verification --> Fitting: advisory pass or skip
-    Fitting --> HeldOut: LM converged
-    HeldOut --> Complete: within tolerance
-    HeldOut --> Idle: retry (operator)
-    Complete --> Idle: released
+The Calibrate dialog shows the state: **⚠ required** (no Home), **◐ secondary
+missing** (Home but no Movement Direction), **✓ set** (both).
 
-    Discovery --> Error: 80 probes exhausted
-    Mapping --> Error: insufficient spread
-    Fitting --> Error: no sign combo fits
-    Error --> Blackout
-    Warmup --> Cancelled: operator cancel
-    Discovery --> Cancelled: operator cancel
-    Mapping --> Cancelled: operator cancel
-    Confirming --> Cancelled: operator cancel
-    Cancelled --> Blackout
+### B.3 Set Home
 
-    Warmup --> TimedOut: phase budget #653
-    Discovery --> TimedOut: phase budget #653
-    Mapping --> TimedOut: phase budget #653
-    TimedOut --> Blackout
+1. On the **Layout** tab, double-click the moving head and click **Calibrate**.
+2. Choose **Set Home and Movement Direction**.
+3. Use the 16-bit **Pan** and **Tilt** sliders (and the nudge buttons) to drive
+   the head until the beam points the way the fixture's layout rotation says it
+   faces. **Beam ON** lights the lamp while you adjust; **Recentre** returns
+   both axes to mid-range.
+4. Click **Confirm Home**. The pose is saved with `POST /api/fixtures/<fid>/home`
+   and the wizard moves on to Movement Direction.
 
-    Blackout --> Idle: claim released
+Home is the anchor for every aim. If the beam is a few degrees off
+rotation-forward when you confirm, every aim is off by the same amount. Fix it
+by re-running Set Home or by correcting the fixture's rotation. `DELETE
+/api/fixtures/<fid>/home` clears Home.
+
+### B.4 Movement Direction
+
+Movement Direction records which way the beam moves when DMX increases. This
+differs between fixtures and mountings, so the profile alone can't tell.
+
+1. **Step 1 of 2: pan.** The head returns to Home, pauses for 2 seconds, then
+   slews 90° in pan. Answer whether the beam *started* to move **left** or
+   **right** across the room.
+2. **Step 2 of 2: tilt.** Same again for tilt: did the beam start to move
+   **down** (toward the floor) or **up** (toward the ceiling)?
+3. Review the two answers and save. The head is back at Home and nothing is
+   written until you save (`POST /api/fixtures/<fid>/home/secondary`).
+
+**Show me again** repeats a slew without starting over. **Skip** keeps Home but
+leaves the head unable to aim: mover control reports `missing_secondary` and
+the aim endpoint returns `400 invalid_fixture`.
+
+### B.5 Verify (optional)
+
+**Calibrate → Verify** is enabled once Home and Movement Direction are both set.
+It walks the surveyed ArUco markers (Appendix A) one at a time: **Aim & Lamp On**
+sends `POST /api/mover/<fid>/aim` with the marker's stage position, and you
+mark **Hit**, **Miss** or **Skip** by eye. No camera detection is involved and
+the fixture record is never changed.
+
+The summary reports hits, misses and skips. **Verify PASS** means no misses. A
+miss usually means Home was off rotation-forward, a Movement Direction answer
+was wrong, or the fixture's position or rotation on the layout doesn't match
+the rig.
+
+### B.6 The aim model (slope-from-home)
+
+`desktop/shared/aim/sphere.py` (`AimSphere`) is a linear map from stage angles
+to DMX, anchored at Home:
+
+```
+slope_pan  = sign_pan  × 65535 / panRange      DMX per stage degree
+slope_tilt = sign_tilt × 65535 / tiltRange
+
+pan_dmx16  = homePanDmx16  + slope_pan  × (target_az − home_az)
+tilt_dmx16 = homeTiltDmx16 + slope_tilt × (target_el − home_el)
 ```
 
-### B.3 Phase-by-phase detail
+- `home_az` / `home_el` are the stage-frame angles of the fixture's
+  rotation-forward axis (the angular-aim convention in CLAUDE.md: `az > 0`
+  toward stage +X, `el > 0` above the horizon).
+- `sign_pan` / `sign_tilt` come from the Movement Direction answers.
+- Pan ranges over 360° give more than one way to reach a direction. The model
+  tries the candidate angle plus `k × 360°` for `k` from −2 to +2 and keeps
+  those inside DMX 0–65535; by default it picks the one closest to the head's
+  current pose (`?prefer=closest|A|B`).
+- A target outside the reachable range is clamped to the nearest edge, and the
+  response says which axes were clamped.
+- Reaching a direction by tilting past an extreme ("tilt mirror") is not
+  modelled.
 
-```mermaid
-%%{init: {'theme':'neutral'}}%%
-sequenceDiagram
-    actor Op as Operator
-    participant SPA as SPA (calibration.js)
-    participant Orch as Orchestrator<br/>(mover_calibrator.py)
-    participant DMX as Art-Net bridge
-    participant Cam as Camera node
+### B.7 Aim endpoint
 
-    Op->>SPA: Click Start Calibration
-    SPA->>Orch: POST /api/calibration/mover/fid/start
-    Orch->>Orch: _set_calibrating(fid, True)
+`POST /api/mover/<fid>/aim` is the low-level move. The body is either a stage
+target `{x, y, z}` in mm or a stage direction `{azDeg, elDeg}`.
 
-    Note over Orch,DMX: Warmup (~30s)
-    loop warmup sweep steps
-        Orch->>DMX: _hold_dmx(pan,tilt,colour)
-    end
+| Response | Meaning |
+|----------|---------|
+| `200 {ok, panDmx16, tiltDmx16}` | Pose written to DMX. Adds `clamped: true` and `axes` when the target was out of reach |
+| `200 {ok, poses, picked}` | With `?return=poses`: every candidate pose, nothing written |
+| `400 no_home` | Home not saved |
+| `400 invalid_fixture` | Fixture can't be modelled (for example, no Movement Direction) |
+| `400 no_profile` / `not_a_mover` | Missing DMX profile, or not a DMX moving head |
+| `400 invalid_body` / `degenerate_target` | Malformed body, or a target at the fixture's own position |
+| `404 not_found` | No such fixture |
+| `503 engine_not_running` | Start the DMX engine first |
 
-    Note over Orch,Cam: Discovery (~45-55s or ~10-15s battleship)
-    loop battleship grid or coarse 10x7
-        Orch->>DMX: set pan,tilt
-        Orch->>Cam: POST /beam-detect
-        Cam-->>Orch: pixel or null
-    end
-    opt battleship hit — blink-confirm (#658)
-        Orch->>DMX: pan + nudge
-        Orch->>Cam: /beam-detect
-        Orch->>DMX: tilt + nudge
-        Orch->>Cam: /beam-detect
-    end
+`?currentPanDmx16=&currentTiltDmx16=` overrides the current pose used to pick
+between candidates; otherwise the last DMX written for the fixture is used.
 
-    Note over Orch,Cam: Mapping / Convergence (~35-50s)
-    loop BFS or per-target converge
-        Orch->>DMX: set pan,tilt
-        Orch->>Cam: /beam-detect (dual-capture #655)
-    end
+### B.8 Settings and related features
 
-    Note over Orch: Grid build (<1s, sync)
-    Note over Orch,Cam: Verification sweep (3-5s)
-    Note over Orch: verify_signs probes → single-combo LM fit
-    Note over Orch,Cam: Held-out parametric gate (#654)
-
-    alt within tolerance
-        Orch->>Orch: fixture.moverCalibrated=true
-    else too high
-        Orch-->>SPA: prompt Accept/Retry
-    end
-
-    Orch->>DMX: blackout
-    Orch->>Orch: _set_calibrating(fid, False)
-    SPA-->>Op: complete
-```
-
-#### 1. Warmup
-
-- **Purpose** — cycle the fixture through full pan/tilt range so motor belts are thermally and mechanically settled before measurements start. Reduces backlash artifacts in early samples.
-- **Preconditions** — valid DMX profile on fixture; Art-Net engine running; calibration lock engaged.
-- **Expected duration** — 30 s by default (`warmupSeconds` parameter). Six sub-sweeps (pan±, tilt±, two diagonals) × 20 steps each, ~0.25 s per step.
-- **Operator expectation** — beam sweeps visibly across the stage; progress bar creeps from 2% to 8%.
-- **Fallback** — if warmup raises an exception, log warning and skip; calibration continues.
-- **Cancel** — `_check_cancel()` inside each `_hold_dmx` loop raises `CalibrationAborted`.
-
-#### 2. Discovery
-
-Two code paths exist. The battleship path is preferred when camera homography is reliable; legacy path is the fallback when homography is unavailable (e.g. no surveyed markers visible).
-
-**Battleship (preferred, `battleship` + `confirming` status):**
-
-- Coarse 4×4 grid at pan/tilt bin centres `{0.125, 0.375, 0.625, 0.875}²` — 16 probes. Per #661, grid density scales with pan range and expected beam width; defaults to 4×4 but can reduce to 3×3 or expand to 5×5 for wide-pan fixtures.
-- On the first detected pixel candidate, run the **blink-confirm** routine (#658): nudge pan by `confirm_nudge_delta` (≈ 0.02 of full range) and verify the detected pixel moves; nudge tilt likewise. If **both** pixel deltas exceed `min_delta`, the candidate is confirmed. Otherwise it was a reflection and is rejected — discovery resumes.
-- **Expected duration** 10–15 s (16 probes × 0.6 s settle, plus 4 nudges × 0.6 s when a candidate hits).
-- **Fallback on failure** — fall through to the legacy coarse+spiral path, or abort to `error`.
-
-**Legacy (`discovery` status):**
-
-- Initial probe at the warmstart aim (model prediction or geometric estimate from camera FOV).
-- Coarse 10×7 grid: pan bins `0.02 + 0.96·i/9`, tilt bins `0.1 + 0.85·j/6` — 70 probes. Each probe goes through `_wait_settled`, which reuses the same adaptive-settle machinery (`SETTLE_BASE = 0.4 s` with `[0.4, 0.8, 1.5] s` escalation) used in the mapping phase — not a separate fixed `SETTLE` constant.
-- If the coarse sweep misses, spiral outward from the warmstart aim in rectangular shells at `STEP = 0.05`, up to `MAX_PROBES = 80` total.
-- **Expected duration** — 45–55 s worst-case.
-- **Fallback on failure** — abort with `error`; call `_cal_blackout()`.
-
-**Operator expectations** — beam sweeps through a visible grid of positions. If the beam is clearly landing where the camera can see it but detection fails, check §A.5 dark-reference and §A.8 color filter config.
-
-#### 3. Mapping (legacy BFS) / Convergence (v2)
-
-**Legacy BFS (`mapping` status):**
-
-- BFS from the discovered `(pan, tilt, pixel)` seed. Each step detects the beam and, on success, enqueues four neighbours (up/down/left/right by `STEP`). Beam loss marks the current cell as a visible-region boundary; stale detections (where the pixel barely moves despite a large pan/tilt delta) are rejected as noise.
-- Adaptive settle (#655) scales per-probe settle time by movement distance, with escalation levels `[0.4, 0.8, 1.5] s`. Dual-capture with a 0.2 s verify gap and a 30-pixel drift threshold filters mid-move frames; median filtering across the capture pair rejects outliers.
-- **Targets** — `_map_target = 50` samples (hard minimum 6; bounded by `MAX_SAMPLES = 80`).
-- **Expected duration** — 35–50 s.
-
-**v2 Convergence (`sampling` status):**
-
-- For each target from `pick_calibration_targets` (filtered through the camera floor-view polygon per #659), converge the beam on the target pixel via `converge_on_target_pixel`.
-- **Bracket-and-retry refine (#660)** — initial `bracket_step = 0.08`. When the beam is lost, halve the step and walk back toward the best-known-good offset in the error direction. `BRACKET_FLOOR` is fixture-dependent: `1 / (2^pan_bits − 1)` — about `0.0039` on 8-bit pan and `0.0000153` on 16-bit, so the loop exhausts to the fixture's actual DMX resolution instead of the old 8-bit-only `1/255` floor (#679). Reset `bracket_step` to 0.08 on beam re-acquisition. Typical convergence: 5–10 iterations; max 25.
-- **Expected duration** — 30–60 s (N targets × ~1 s each).
-
-**Fallback** — if fewer than 6 samples are collected, abort with `error`.
-
-#### 4. Grid build
-
-- Pure compute: extract unique pan/tilt values from samples, sort, nearest-neighbour fill for missing cells.
-- **Expected duration** — <100 ms, no I/O.
-- **Fallback** — if sample spread insufficient to form a grid, abort with `error`.
-
-#### 5. Verification sweep
-
-- Pick 3 random targets inside the grid bounds, avoiding fit samples by ≥0.05 pan/tilt margin, with a 10% interior shrink to dodge weak-interpolation edges.
-- For each: predict pixel via grid lookup, detect actual beam, compute pixel error.
-- **Expected duration** — 3–5 s (3 × ~1 s settle+detect).
-- **Advisory only** — logs a warning if any point fails; does **not** block the save.
-
-#### 6. Model fit (parametric, Levenberg-Marquardt)
-
-- **Sign verification (#652 / §8.1) runs FIRST, before the LM fit.** Right after discovery returns `(pan, tilt, pixel)`, the thread issues two extra probes (`pan + 0.02`, `tilt + 0.02`) and calls `verify_signs` on the pixel deltas to compute `(pan_sign, tilt_sign)`. Those signs flow into `fit_model(..., force_signs=(ps, ts))` so the LM runs **one** solve instead of four.
-- Fallback — if any sign probe fails to detect a beam, `force_signs` is left `None` and `fit_model` runs the full four-combo search and picks the lowest-RMS candidate.
-- When the top two candidates agree to within 0.2° RMS AND the caller didn't supply `force_signs`, `FitQuality.mirror_ambiguity` is set True and surfaced on the status endpoint (#679) so the UI can flag the calibration for a manual re-run.
-- `scipy.optimize.least_squares` with `soft_l1` loss (`f_scale=0.05`) fits five continuous parameters (mount yaw/pitch/roll + pan/tilt offsets); up to 120 iterations.
-- **Expected duration** — <1 s total (verify_signs + single LM solve).
-- **Fallback** — if all 4 combos fail to converge, raise `RuntimeError`; caller aborts with `error`.
-
-#### 7. Held-out parametric gate (#654)
-
-- After fit, drive the fixture to 2–3 **unseen** targets (not used in discovery, mapping, or verification) and measure pixel-level residual against model prediction.
-- If residual is within tolerance, set `fixture["moverCalibrated"] = True`.
-- If residual exceeds tolerance, return the result to the SPA as an Accept/Retry prompt: operator may accept (flag still set, marked as degraded) or retry calibration from discovery.
-- **Expected duration** — 2–5 s.
-
-#### 8. Save + release
-
-- Persist `samples`, `model` dict, `fitQuality` metrics, and per-phase metadata to `desktop/shared/data/fixtures.json`.
-- Set `fixture["moverCalibrated"] = True` (if not already).
-- Release the calibration lock via `_set_calibrating(fid, False)` — the mover-follow engine resumes writing pan/tilt.
-- Blackout the fixture.
-
-### B.4 Time budget + blackout-on-timeout (#653)
-
-Each phase has a per-phase wall-clock budget. If exceeded, the phase raises `PhaseTimeout`, caught by the top-level calibration thread, which then:
-
-1. Calls `_cal_blackout()` — sends 512 zeros to the fixture's universe for 0.3 s.
-2. Releases the calibration lock.
-3. Sets `job["status"] = "error"`, `job["phase"] = "<phase>_timeout"`.
-4. Flags `tier-2 handoff` in the status dict so the SPA can suggest the next diagnostic tier.
-
-Default budgets (can be overridden per fixture via `calibrationBudgets` in settings):
-
-| Phase | Default budget |
-|-------|----------------|
-| Warmup | 60 s |
-| Discovery | 120 s |
-| Mapping / Convergence | 180 s |
-| Grid build | 10 s |
-| Verification sweep | 30 s |
-| Model fit | 15 s |
-| Held-out gate | 30 s |
-
-Total default budget: ~7.5 min, well above the typical 2–4 min runtime.
-
-### B.5 Abort path
-
-Cancellation can originate from three sources: operator (`POST /api/calibration/mover/<fid>/cancel`), phase timeout (§B.4), or an unhandled exception. All three converge on the same cleanup:
-
-1. **Foreground immediate blackout** (operator-initiated only): on the `/cancel` request, the orchestrator zeroes the fixture's channel window on the running Art-Net engine buffer in the foreground, so the next 25 ms frame carries zeros to the bridge — the operator sees the light go off immediately.
-2. **Background unwind**: the calibration thread sets `_cancel_event`, which `_check_cancel()` inside `_hold_dmx` picks up and raises `CalibrationAborted`. The exception propagates to `_mover_cal_thread`, which catches it, calls `_cal_blackout()` (512 zeros + release), sets `status = "cancelled"`, `phase = "cancelled"`.
-3. **Lock release** — `_set_calibrating(fid, False)` is always called in the cleanup, regardless of which path triggered the cancel.
-
-### B.6 Failure modes & operator diagnostics
-
-| Symptom | Probable cause | What to check / try |
-|---------|----------------|---------------------|
-| Discovery completes 80 probes without finding beam | Beam too dim, camera can't see it, wrong colour, mover not actually on | Verify fixture is powered and responding; increase threshold; run Fixture Orientation Test (§14); check §A.8 colour configuration; dim room lights |
-| Discovery finds beam immediately but blink-confirm always rejects | Reflective surface (mirror, glass, polished floor) being detected instead of beam | Add diffuse material over the reflector; pick a different beam colour; move the mover's warmstart aim away from the reflector |
-| Mapping / convergence aborts with "fewer than 6 samples" | BFS boundary is too narrow — camera sees only a small slice of the pan/tilt range | Reposition camera to see more of the floor; increase camera count; verify mover's position in layout matches reality |
-| `moverCalibrated` flag never sets | Held-out gate is failing | Check the Accept/Retry prompt; if residual is reported, an Accept keeps the flag but marks it degraded; a full Retry restarts from discovery |
-| Sign verification logs mirror ambiguity | Fit sees two equally good sign combos | Check physical mover pan/tilt direction against §14 Fixture Orientation Test; may need to toggle Invert Pan/Tilt or Swap Pan/Tilt flags |
-| Calibration "hangs" at a phase | Phase budget (#653) not yet triggered; or Art-Net engine stopped mid-run | Wait up to the phase budget; check engine is running (`POST /api/dmx/start` if not); if still stuck, cancel and check orchestrator log |
-| Light flashes momentarily then stops, status stays `running` | Foreground cancel happened but background thread is still unwinding | Normal; background cleanup completes within 1–2 s |
-
-### B.7 Tuning-parameter reference
-
-**Operator-tunable (#680) — Settings → Advanced → Calibration Timeouts.**
-The constants below are the shipped defaults; operators can override them
-via the Advanced panel, which persists into `desktop/shared/data/settings.json`
-under `calibrationTuning`. Overrides are read at phase start, so a change
-takes effect on the next calibration run without a server restart. Validation
-is centralised in `CAL_TUNING_SPEC` (`parent_server.py`); POST /api/settings
-rejects out-of-range values with a 400. Every constant below has a matching
-entry in `CAL_TUNING_SPEC` except the ones flagged "fixed" (e.g. `STEP`,
-`MAX_SAMPLES` is exposed as `bfsMaxSamples`, `BRACKET_FLOOR` is derived per
-fixture and not operator-tunable per #679).
-
-Constants in `desktop/shared/mover_calibrator.py`:
-
-| Constant | Default | Role |
-|----------|---------|------|
-| `SETTLE` (legacy) | 0.6 s | Per-probe settle before detection |
-| `SETTLE_BASE` (#655) | 0.4 s | Adaptive-settle base before escalation |
-| `SETTLE_ESCALATION` | `[0.4, 0.8, 1.5]` s | Escalation tiers on pixel-drift retry |
-| `SETTLE_VERIFY_GAP` | 0.2 s | Dual-capture spacing for median filter |
-| `SETTLE_PIXEL_THRESH` | 30 px | Inter-capture drift threshold for "settled" |
-| `STEP` | 0.05 | Fine spiral step size (normalized pan/tilt) |
-| `MAX_SAMPLES` | 80 | Hard cap on BFS samples |
-| `COARSE_PAN` | 10 | Legacy coarse grid pan bins |
-| `COARSE_TILT` | 7 | Legacy coarse grid tilt bins |
-| `BRACKET_FLOOR` | `1 / (2^pan_bits − 1)` | Convergence refine floor — fixture-dependent (8-bit → `≈0.0039`, 16-bit → `≈0.0000153`) (#679) |
-
-Constants in `desktop/shared/mover_control.py`:
-
-| Constant | Default | Role |
-|----------|---------|------|
-| Claim TTL (`moverClaimTtlS`, #680) | 15 s | Auto-release if claim not refreshed |
-
-Phase time budgets (from `CAL_TUNING_SPEC` in `desktop/shared/parent_server.py`, #680):
-
-| Key | Default | Clamp | Role |
-|-----|---------|-------|------|
-| `discoveryBattleshipS` | 60 s | 20 – 300 | Coarse-grid scan budget |
-| `discoveryColourFallbackS` | 90 s | 30 – 300 | Legacy colour-filter fallback budget |
-| `mappingS` | 120 s | 30 – 600 | BFS mapping budget (soft cap) |
-| `fitS` | 10 s | 5 – 60 | LM + grid build |
-| `verificationS` | 30 s | 5 – 120 | Grid + parametric held-out verify |
-| `warmupSeconds` | 30 s | 0 – 120 | Pre-cal motor warmup sweep |
-| `bfsMaxSamples` | 80 | 20 – 300 | Hard cap on BFS samples |
-| `convergeMaxIterations` | 25 | 5 – 100 | Per-target bracket-and-retry loop |
-| `battleshipPan/TiltStepsMin/Max` | 3 / 8 / 3 / 6 | see spec | Adaptive-grid clamps (#661) |
-
-### B.8 Related features
-
-- **Unified mover control** — see CLAUDE.md §"Unified mover control (gyro + Android)". Calibration must complete and `moverCalibrated` must be set before manual mover-control (gyro/phone) will use the parametric model; without it, the control layer falls back to raw DMX pan/tilt passthrough.
-- **Fixture Orientation Test** — §14 "Fixture Orientation Test". Run this first if the pan/tilt axes in the physical fixture don't match expectations.
-- **Track Action** — §8 "Track Action". Consumes the interpolation grid + parametric model to aim at moving subjects.
+- **Mover claim TTL** (`moverClaimTtlS`, Settings → Advanced → Calibration Timeouts, default 12 s): a
+  gyro or phone claim on a head is released if it isn't refreshed in time. The
+  same panel holds **Max scan age** (`maxScanAgeMinutes`, default 10 min) for
+  camera scans.
+- **Unified mover control** (gyro and phone): uses the same aim model. Without
+  Home and Movement Direction the head does not move, and the claim reports
+  `missing_home` or `missing_secondary`.
+- **Park**: abort, cancel and release paths return the head to Home
+  (`desktop/shared/aim/park.py`). Lamps are left as they are.
+- **Fixture position from markers** (API only): `POST
+  /api/calibration/fixture/<fid>/verify-pose/*` solves a fixture's x/y/z from
+  operator-confirmed hits on floor markers. The SPA does not expose it yet.
+- **Fixture Orientation Test** (§14): use it first if the physical pan/tilt
+  axes don't behave as expected.
+- **Track action** (§8): aims through this model at moving subjects.
 
 ---
 
@@ -2649,11 +2380,10 @@ Any PR that changes calibration behaviour in one of these files is expected to i
 
 On a calibration-touching PR, confirm:
 
-- Appendix B still describes the code in `desktop/shared/aim/` (the module names it cites exist)
-- Timeout constants in the §B.7 table still match code
+- The aim formula in Appendix B §B.6 still matches `desktop/shared/aim/sphere.py`, and the §B.7 error table matches `desktop/shared/aim/routes.py`
+- The Set Home / Movement Direction / Verify steps (§B.3–§B.5) match the SPA wizard, and the §B.8 settings match `CAL_TUNING_SPEC`
 - Endpoint paths + request/response shapes in Appendix A match Flask route signatures
 - Rotation-schema v2 (§A.9) still matches `camera_math.py::rotation_from_layout`
-- Status strings written to the calibration-status dict match the state machine diagram
 
 The full checklist, including render verification for the Mermaid diagrams under `docs/diagrams/` and the DRAFT-banner removal criteria, is in `docs/DOCS_MAINTENANCE.md`.
 
@@ -2665,17 +2395,12 @@ The full checklist, including render verification for the Mermaid diagrams under
 
 ### C.4 Enforcement
 
-No automatic drift-check is wired up yet. Proposed options, in order of cost:
-
-1. PR-template checkbox in the pull-request template
-2. A CI grep: fail PRs that touch the source-of-truth list without touching `docs/USER_MANUAL.md`, with a skip-override label
-3. Scheduled drift agent (weekly)
-
-These require CI-configuration changes and are tracked as follow-ups under #662.
+- `.github/workflows/docs-drift.yml` (#672) runs `tools/docs/drift_check.py` on PRs that touch the source-of-truth files (a nudge, never a block) and weekly (opens a drift-report PR).
+- Blocking CI unit gates: `tests/test_931_dead_module_docs.py` fails when a doc cites a module deleted in #784 as current; `tests/test_975_api_md_routes.py` and `tests/test_930_manual_api_table.py` fail when the API references name routes that don't exist.
 
 ### C.5 DRAFT banner removal
 
-The DRAFT banners on Appendix A and B should be removed once the in-flight items listed in `docs/DOCS_MAINTENANCE.md §"When to bump the DRAFT banner"` are all confirmed merged. At the time this appendix was drafted (2026-04-23), the following are known to be partial or not yet in code: #653 time budgets, #654 held-out parametric gate, #655 full median oversample, #658 blink-confirm on non-battleship path, #659 floor-view polygon target filter, #661 adaptive battleship density.
+Appendix A keeps its DRAFT banner until the items listed in `docs/DOCS_MAINTENANCE.md §"When to bump the DRAFT banner"` are confirmed. Appendix B was rewritten for the #784 aim model (#931) and has no banner.
 
 ## Appendix D — Idle Behaviour
 

@@ -14,9 +14,9 @@ A mention is allowed when:
   - the file carries the "superseded by #784" historical-record banner, or
   - the line itself frames the name as gone ("#784" or "deleted").
 
-PENDING lists files #931 leaves for an owner decision (Appendix B describes
-the whole deleted pipeline; marketing copy needs a product call). Each entry
-must still contain a dead name, so fixing one forces its removal here.
+PENDING may list files with a known, tracked fix outstanding. Each entry
+must still contain a dead name, so fixing one forces its removal here. It is
+empty since #931 rewrote Appendix B and the marketing copy.
 
 Run: python3 tests/test_931_dead_module_docs.py
 """
@@ -35,15 +35,7 @@ SCAN = ["docs", os.path.join("website", "src")]
 EXTS = (".md", ".mdx", ".mmd")
 EXEMPT_DIRS = [os.path.join("docs", "live-test-sessions")]
 
-PENDING = {   # #931 — awaiting owner decision; remove an entry once fixed
-    "docs/src/en/appendix-b-mover-calibration.md",
-    "docs/src/fr/appendix-b-mover-calibration.md",
-    "docs/diagrams/mover-calibration-sequence.mmd",
-    "docs/src/marketing/features/01-camera-assisted-calibration.md",
-    "docs/src/marketing/press-kit/boilerplate.md",
-    "docs/USER_MANUAL.md",          # assembled from docs/src/en (Appendix B)
-    "docs/USER_MANUAL_fr.md",       # assembled from docs/src/fr (Appendix B)
-}
+PENDING = set()   # #931 — files awaiting a fix; must stay empty or shrink
 
 results = []
 

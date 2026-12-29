@@ -14,11 +14,10 @@ Any PR that changes calibration behaviour in one of these files is expected to i
 
 On a calibration-touching PR, confirm:
 
-- Appendix B still describes the code in `desktop/shared/aim/` (the module names it cites exist)
-- Timeout constants in the §B.7 table still match code
+- The aim formula in Appendix B §B.6 still matches `desktop/shared/aim/sphere.py`, and the §B.7 error table matches `desktop/shared/aim/routes.py`
+- The Set Home / Movement Direction / Verify steps (§B.3–§B.5) match the SPA wizard, and the §B.8 settings match `CAL_TUNING_SPEC`
 - Endpoint paths + request/response shapes in Appendix A match Flask route signatures
 - Rotation-schema v2 (§A.9) still matches `camera_math.py::rotation_from_layout`
-- Status strings written to the calibration-status dict match the state machine diagram
 
 The full checklist, including render verification for the Mermaid diagrams under `docs/diagrams/` and the DRAFT-banner removal criteria, is in `docs/DOCS_MAINTENANCE.md`.
 
@@ -30,14 +29,9 @@ The full checklist, including render verification for the Mermaid diagrams under
 
 ### C.4 Enforcement
 
-No automatic drift-check is wired up yet. Proposed options, in order of cost:
-
-1. PR-template checkbox in the pull-request template
-2. A CI grep: fail PRs that touch the source-of-truth list without touching `docs/USER_MANUAL.md`, with a skip-override label
-3. Scheduled drift agent (weekly)
-
-These require CI-configuration changes and are tracked as follow-ups under #662.
+- `.github/workflows/docs-drift.yml` (#672) runs `tools/docs/drift_check.py` on PRs that touch the source-of-truth files (a nudge, never a block) and weekly (opens a drift-report PR).
+- Blocking CI unit gates: `tests/test_931_dead_module_docs.py` fails when a doc cites a module deleted in #784 as current; `tests/test_975_api_md_routes.py` and `tests/test_930_manual_api_table.py` fail when the API references name routes that don't exist.
 
 ### C.5 DRAFT banner removal
 
-The DRAFT banners on Appendix A and B should be removed once the in-flight items listed in `docs/DOCS_MAINTENANCE.md §"When to bump the DRAFT banner"` are all confirmed merged. At the time this appendix was drafted (2026-04-23), the following are known to be partial or not yet in code: #653 time budgets, #654 held-out parametric gate, #655 full median oversample, #658 blink-confirm on non-battleship path, #659 floor-view polygon target filter, #661 adaptive battleship density.
+Appendix A keeps its DRAFT banner until the items listed in `docs/DOCS_MAINTENANCE.md §"When to bump the DRAFT banner"` are confirmed. Appendix B was rewritten for the #784 aim model (#931) and has no banner.

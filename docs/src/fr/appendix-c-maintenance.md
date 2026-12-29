@@ -14,11 +14,10 @@ Toute pull request qui modifie le comportement d'étalonnage dans l'un de ces fi
 
 Sur une PR qui touche à l'étalonnage, vérifiez que :
 
-- L'annexe B décrit toujours le code de `desktop/shared/aim/` (les modules qu'elle cite existent)
-- Les constantes de temporisation du tableau §B.7 correspondent toujours au code
+- La formule de visée de l'annexe B §B.6 correspond toujours à `desktop/shared/aim/sphere.py`, et le tableau d'erreurs du §B.7 à `desktop/shared/aim/routes.py`
+- Les étapes Set Home / sens de mouvement / Verify (§B.3–§B.5) correspondent à l'assistant du SPA, et les réglages du §B.8 à `CAL_TUNING_SPEC`
 - Les chemins d'endpoints ainsi que les formes de requête et de réponse de l'annexe A correspondent aux signatures des routes Flask
 - Le schéma de rotation v2 (§A.9) correspond toujours à `camera_math.py::rotation_from_layout`
-- Les chaînes d'état écrites dans le dictionnaire de statut d'étalonnage correspondent au diagramme de la machine à états
 
 La liste de contrôle complète, y compris la vérification du rendu des diagrammes Mermaid sous `docs/diagrams/` et les critères de retrait de la bannière BROUILLON, se trouve dans `docs/DOCS_MAINTENANCE.md`.
 
@@ -30,14 +29,9 @@ La liste de contrôle complète, y compris la vérification du rendu des diagram
 
 ### C.4 Contrôle d'application
 
-Aucun contrôle de dérive automatique n'est en place pour l'instant. Options proposées, par ordre croissant de coût :
-
-1. Case à cocher du modèle de pull-request
-2. Grep via CI : échoue les PR qui touchent à la liste source sans toucher à `docs/USER_MANUAL.md`, avec une étiquette de dérogation
-3. Agent de dérive planifié (hebdomadaire)
-
-Ces mesures nécessitent des modifications de la configuration CI et sont suivies comme éléments connexes sous #662.
+- `.github/workflows/docs-drift.yml` (#672) exécute `tools/docs/drift_check.py` sur les PR qui touchent aux fichiers sources (simple rappel, jamais bloquant) et chaque semaine (ouvre une PR de rapport de dérive).
+- Contrôles CI bloquants : `tests/test_931_dead_module_docs.py` échoue quand une doc présente comme actuel un module supprimé par #784 ; `tests/test_975_api_md_routes.py` et `tests/test_930_manual_api_table.py` échouent quand les références d'API citent des routes inexistantes.
 
 ### C.5 Retrait de la bannière BROUILLON
 
-Les bannières BROUILLON sur les annexes A et B devront être retirées une fois que les éléments en cours listés dans `docs/DOCS_MAINTENANCE.md §"When to bump the DRAFT banner"` seront tous confirmés comme fusionnés. Au moment de la rédaction de cette annexe (2026-04-23), les éléments suivants sont connus pour être partiels ou pas encore en code : #653 budgets de temps, #654 porte paramétrique mise de côté, #655 suréchantillonnage médian complet, #658 confirmation par clignotement hors chemin battleship, #659 filtre de cible par polygone de vue du sol, #661 densité battleship adaptative.
+L'annexe A garde sa bannière BROUILLON tant que les éléments listés dans `docs/DOCS_MAINTENANCE.md §"When to bump the DRAFT banner"` ne sont pas confirmés. L'annexe B a été réécrite pour le modèle de visée de #784 (#931) et n'a pas de bannière.

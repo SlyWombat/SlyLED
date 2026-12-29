@@ -112,7 +112,7 @@ en:
   fragment: docs/build/en/help/appendix-a-camera-calibration.html
 - slug: appendix-b-mover-calibration
   file: docs/src/en/appendix-b-mover-calibration.md
-  title: Appendix B — Moving-Head Calibration Pipeline
+  title: Appendix B — Moving-Head Aim Setup
   lang: en
   fragment: docs/build/en/help/appendix-b-mover-calibration.html
 - slug: appendix-c-maintenance
@@ -243,7 +243,7 @@ fr:
   fragment: docs/build/fr/help/appendix-a-camera-calibration.html
 - slug: appendix-b-mover-calibration
   file: docs/src/fr/appendix-b-mover-calibration.md
-  title: Annexe B — Pipeline d'étalonnage de projecteur motorisé
+  title: Annexe B — Réglage de visée des projecteurs motorisés
   lang: fr
   fragment: docs/build/fr/help/appendix-b-mover-calibration.html
 - slug: appendix-c-maintenance

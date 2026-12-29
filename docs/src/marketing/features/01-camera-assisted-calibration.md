@@ -1,6 +1,6 @@
 ---
 slug: camera-assisted-calibration
-title: Camera-assisted moving-head calibration
+title: Camera tracking without tracking hardware
 icon: target
 order: 1
 ---
@@ -10,40 +10,32 @@ order: 1
 Every pro-tier tracking system that came before SlyLED needed dedicated
 sensing hardware — IR wands from BlackTrax, UWB beacons from Zactrack,
 trackballs from Follow-Me. Each adds $15 k–$60 k to the rig just to
-answer the question "where is that moving head actually pointing?"
+answer the question "where should that moving head point?"
 
-SlyLED answers the same question with a $30 USB webcam.
+SlyLED answers it with a $30 USB webcam and a two-step setup per head.
 
 ## How it works
 
-1. Position the camera so it can see the stage floor.
-2. Click **Calibrate** on any moving head.
-3. The orchestrator flashes the beam, scans a coarse battleship grid,
-   confirms hits with a blink test, refines to sub-grid accuracy, and
-   runs a held-out verification pass against ArUco markers surveyed in
-   stage coordinates.
-4. The fit produces a `ParametricFixtureModel` the show engine uses
-   thereafter. 100 mm accuracy at 3 m throw, 95th percentile.
+1. Place each moving head on the stage layout and click **Calibrate**.
+   Drive the beam with two sliders until it points the way the fixture
+   faces and save that as its **Home**, then answer two questions about
+   which way pan and tilt move. No camera is needed for this step.
+2. Put a USB camera where it can see the stage. ArUco markers on the
+   floor tie the camera's view to stage coordinates.
+3. The camera node finds people on stage and reports their positions;
+   the Track action aims the heads at them.
+4. **Verify** aims each head at the surveyed markers so the operator
+   can confirm the setup by eye.
 
-The review series behind this feature (#610, #651–#661) ran the pipeline
-phase-by-phase, benchmarked against grandMA3 and Zactrack's calibration
-flows, and wrote an 800-line reliability spec with code citations. All
-of it lives in the repo — see
-[`docs/mover-calibration-reliability-review.md`](https://github.com/SlyWombat/SlyLED/blob/main/docs/mover-calibration-reliability-review.md).
+Aiming is an analytical model anchored at each head's Home
+(`desktop/shared/aim/`): no calibration sweep, no model fit, nothing to
+re-run when the house lights change. The details are in Appendix B of
+the user manual.
 
-## Four-tier fallback
+## Other ways to aim
 
-No single auto-method is reliable enough alone. SlyLED ships four
-tiers; the operator is never stuck:
+The same aim model drives every control surface:
 
-1. **Camera-assisted auto** (this feature) — flash detection, battleship
-   discovery, blink-confirm, sign verification, 5-point held-out test.
-2. **Camera-assisted, operator-in-loop** — click the beam on a live frame
-   when auto-detect fails.
-3. **3-point manual aim** — the grandMA3 / Follow-Me pattern, using
-   phone gyroscope, slider, or trackball to aim.
-4. **GDTF / geometric-only trust** — compute aim from fixture pose +
-   DMX profile alone. Advisory banner; never inverted.
-
-Tier 1 converges on 80 % of rigs. Tiers 2–4 are first-class citizens,
-not emergency workarounds.
+- **Gyro remote or phone** — point the controller and the head follows.
+- **Timelines and spatial effects** — aim at stage positions, not DMX values.
+- **API** — `POST /api/mover/<fid>/aim` with a stage position or direction.
