@@ -5,6 +5,8 @@ status: planning
 depends_on: []
 ---
 
+> **Historical record — superseded by #784 (banner added 2026-12-28, #931).** This document predates #784, which deleted `mover_calibrator.py`, `parametric_mover.py` (`ParametricFixtureModel`), `coverage_math.py`, `structured_light.py` and `sphere_model.py`. Moving-head IK now lives in the `desktop/shared/aim/` package plus `mover_control.py`. Module names, line numbers and plans below are kept as originally written.
+
 # Issue #720 — SMART calibration mode: implementation plan
 
 This is a multi-PR plan. Each PR section is self-contained and lists the files

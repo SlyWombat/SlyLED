@@ -1,6 +1,6 @@
 ## 20. Glossary
 
-SlyLED touches lighting, networking, computer vision, and embedded firmware — which means a lot of acronyms and jargon. This section expands every acronym used elsewhere in the manual and defines the domain terms that don't have a literal expansion ("baking", "universe", "blink-confirm", etc.).
+SlyLED touches lighting, networking, computer vision, and embedded firmware — which means a lot of acronyms and jargon. This section expands every acronym used elsewhere in the manual and defines the domain terms that don't have a literal expansion ("baking", "universe", "Home", etc.).
 
 Entries are alphabetised on the **Term** column. For acronyms that cluster around a common concept (e.g. `RX` / `RY` / `RZ`) the cluster appears under the first member.
 
@@ -12,9 +12,6 @@ Entries are alphabetised on the **Term** column. For acronyms that cluster aroun
 | **ArtDMX** | Art-Net DMX packet | One 512-channel Art-Net data packet. | §2 Walkthrough Step 3b. |
 | **ArtPoll** | Art-Net discovery packet | The Art-Net discovery broadcast used to find bridges. | §2 Walkthrough Step 3a. |
 | **baking** | — | Compiling a timeline into a pre-computed DMX scene stream so playback doesn't need to recompute effects on every frame. | §10 Baking & Playback. |
-| **battleship search** | — | Calibration-discovery strategy that probes a coarse grid across the full pan/tilt range before refining — faster than a dense scan when the beam's reachable region is small. | Appendix B §B.3 Discovery. |
-| **BFS** | Breadth-First Search | Graph-traversal algorithm that explores outward from a seed point one ring at a time. Used in mover calibration to map the visible-region boundary from a first detected beam position. | Appendix B §B.3 Mapping. |
-| **blink-confirm** | — | Reflection-rejection check: after detecting a candidate beam pixel, nudge pan and tilt slightly and verify the detected pixel actually moves. A reflection stays put; a real beam moves. | Appendix B §B.3; issue #658. |
 | **CLI** | Command-Line Interface | A text shell interface (e.g. `arduino-cli`, `gh`, PowerShell, bash). The orchestrator's build/flash flow is driven through CLI tools rather than IDEs. | §15 Firmware; CLAUDE.md build commands. |
 | **CPU** | Central Processing Unit | The main processor. CPU0 / CPU1 distinguish the two cores on the ESP32 (WiFi pinned to one, FastLED pinned to the other). | §14 Camera Nodes; CLAUDE.md hardware quirks. |
 | **CRGB** | Color RGB | FastLED's C++ struct for a single RGB pixel. | Firmware modules (`GigaLED.h`). |
@@ -26,7 +23,7 @@ Entries are alphabetised on the **Term** column. For acronyms that cluster aroun
 | **DHCP** | Dynamic Host Configuration Protocol | How devices on a network get an IP address. The board's hostname shows up in DHCP so routers list it by name. | §14 Camera Nodes deployment. |
 | **DMX** | Digital Multiplex | Industry-standard lighting-control protocol — 512 channels per universe, carried over a twisted-pair cable or over Ethernet (Art-Net / sACN). | §2 Walkthrough; §12 DMX Profiles; Appendix B. |
 | **DNS** | Domain Name System | The naming layer that resolves a hostname to an IP address. SlyLED relies on **mDNS** (zero-config DNS over multicast) for peer-name resolution on the LAN. | §14 Camera Nodes deployment. |
-| **DOF** | Degrees of Freedom | Independent axes a system can move along. SlyLED's parametric mover model has 6 DOF (yaw, pitch, roll, pan offset, tilt offset, plus scale). | Appendix B §B.3 Model fit. |
+| **DOF** | Degrees of Freedom | Independent axes a system can move along. A moving head has two (pan and tilt); a fixture's pose in stage space has six (x, y, z and three rotations). | Appendix B §B.2. |
 | **EEPROM** | Electrically Erasable Programmable Read-Only Memory | Flash-backed non-volatile key/value storage on the D1 Mini (the ESP32 uses NVS instead). Each child board persists its hostname, string config, and per-string GPIO/length there. | §4 Fixture Setup; CLAUDE.md per-board limits. |
 | **ESP32** | — | Espressif microcontroller family used for LED-performer nodes (WiFi + dual-core, up to 8 LED strings). | §4 Fixture Setup; §15 Firmware. |
 | **extrinsic** | — | A camera's pose (position + rotation) in stage/world space. The solvePnP output. Pair with **intrinsic**. | Appendix A §A.4. |
@@ -37,21 +34,21 @@ Entries are alphabetised on the **Term** column. For acronyms that cluster aroun
 | **FQBN** | Fully Qualified Board Name | The arduino-cli identifier for a board target, e.g. `arduino:mbed_giga:giga`. | §15 Firmware. |
 | **GET / POST / PUT / DELETE** | — | HTTP methods. GET reads, POST creates/triggers, PUT updates, DELETE removes. | §19 API Quick Reference. |
 | **GPIO** | General-Purpose Input/Output | A configurable pin on a microcontroller — used for LED data lines on the ESP32. | §4 Fixture Setup (ESP32 only). |
+| **Home** | — | The saved DMX pan/tilt pose at which a moving head's beam points along its layout rotation. Every aim is computed from it, together with the Movement Direction. | Appendix B §B.3. |
 | **homography** | — | A 3×3 matrix that maps points on one plane to points on another via projective transform. SlyLED uses a pixel↔floor homography as a fast alternative to full 3D extrinsics during calibration. | Appendix A §A.4. |
 | **HSV** | Hue, Saturation, Value | A colour representation used for colour-filter beam detection (hue bands identify "the green beam" regardless of brightness). | Appendix A §A.8 Beam detection. |
 | **HTML** | HyperText Markup Language | The markup the SPA is built from. | §3 Platform Guide. |
 | **HTTP** | HyperText Transfer Protocol | The request/response protocol behind every `/api/*` call and every config page served by the orchestrator, performers, and camera nodes. | §19 API Quick Reference; throughout. |
 | **HUD** | Heads-Up Display | An overlay showing live state (used in the 3D viewport). | §5 Stage Layout. |
 | **ID** | Identifier | Any short key that uniquely names something (fixture ID, ArUco marker ID, etc.). | Throughout. |
-| **IK** | Inverse Kinematics | Given a target point, compute the pan/tilt values that aim the beam there. The parametric mover model provides IK once calibration completes. | Appendix B §B.3 Model fit. |
+| **IK** | Inverse Kinematics | Given a target point, compute the pan/tilt values that aim the beam there. SlyLED's IK is the slope-from-home aim model in `desktop/shared/aim/`. | Appendix B §B.6. |
 | **intrinsic** | — | A camera's internal optical parameters: focal length (`fx`, `fy`), principal point (`cx`, `cy`), and lens distortion. Independent of where the camera is — that's the **extrinsic**. | Appendix A §A.3. |
 | **IP** | Internet Protocol | Addressing scheme for networked devices (`192.168.x.y`). | §14 Camera Nodes. |
 | **JPEG** | Joint Photographic Experts Group | Compressed image format used for camera snapshots. | §14 Camera Nodes. |
 | **JSON** | JavaScript Object Notation | The text format used for API request/response bodies and persisted data files. | §19 API Quick Reference. |
-| **kinematic model** | — | Mathematical model that describes how a fixture's motors translate pan/tilt DMX values into an aim direction in stage space. SlyLED fits a 6-DOF kinematic model per calibrated moving head. | Appendix B §B.3. |
+| **kinematic model** | — | Mathematical model that describes how a fixture's motors translate pan/tilt DMX values into an aim direction in stage space. SlyLED uses a slope-from-home model anchored at each head's Home and Movement Direction. | Appendix B §B.6. |
 | **LAN** | Local Area Network | The physical/WiFi network the orchestrator and performers share. | §2 Walkthrough. |
 | **LED** | Light-Emitting Diode | Addressable RGB LEDs (WS2812B and similar) are the primary fixture type. | §4 Fixture Setup. |
-| **LM** | Levenberg–Marquardt | Nonlinear least-squares solver used to fit the parametric mover model to calibration samples. | Appendix B §B.3 Model fit. |
 | **LSQ** | Least-Squares | The fitting technique LM refines. When calibration falls back to "median-based" fitting, it's because LSQ wouldn't converge. | Appendix A §A.6. |
 | **MAC** | Media Access Control | A hardware-unique 48-bit identifier baked into every WiFi/Ethernet interface. Performer hostnames are derived from the MAC (e.g. `SLYC-XXXX`). | §4 Fixture Setup; performer naming. |
 | **Mbed OS** | — | The real-time operating system running on the Arduino Giga R1. Explains why `analogWrite()` and some libraries behave differently on the Giga. | CLAUDE.md hardware quirks. |
@@ -91,7 +88,7 @@ Entries are alphabetised on the **Term** column. For acronyms that cluster aroun
 | **SVG** | Scalable Vector Graphics | Vector image format used by diagram exporters. | Appendix C. |
 | **TCP** | Transmission Control Protocol | Reliable, connection-based networking. HTTP traffic (config pages, API calls) rides on TCP. | UDP protocol discussion. |
 | **tiling** | — | Sliced-Aided Hyper-Inference (SAHI)-style detection: break a large image into overlapping patches, run the detector on each, stitch results. Improves small-object detection accuracy at the cost of runtime. Controlled by the `tile` option on `/scan`. | §14 Camera Nodes. |
-| **TTL** | Time-To-Live | A timeout after which a resource (e.g. a mover claim) auto-expires. Mover-control claims have a 15 s TTL. | Appendix B §B.7. |
+| **TTL** | Time-To-Live | A timeout after which a resource (e.g. a mover claim) auto-expires. Mover-control claims default to 12 s (Settings → Advanced → Calibration Timeouts). | Appendix B §B.8. |
 | **UDP** | User Datagram Protocol | Connectionless, best-effort networking. Used for all orchestrator↔performer traffic (discovery, actions, runner control) because it's low-latency and the wire protocol tolerates occasional packet loss. | Wire protocol; CLAUDE.md §UDP binary protocol. |
 | **UI** | User Interface | — | Throughout. |
 | **universe** | — | A DMX addressing space — 1–512 channels. A show typically spans multiple universes; Art-Net addresses them as `net.subnet.universe`. | §12 DMX Profiles. |

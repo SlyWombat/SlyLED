@@ -1,5 +1,7 @@
 # Mover-Calibration Reliability Review — Resume Notes
 
+> **Historical record — superseded by #784 (banner added 2026-12-28, #931).** This document predates #784, which deleted `mover_calibrator.py`, `parametric_mover.py` (`ParametricFixtureModel`), `coverage_math.py`, `structured_light.py` and `sphere_model.py`. Moving-head IK now lives in the `desktop/shared/aim/` package plus `mover_control.py`. Module names, line numbers and plans below are kept as originally written.
+
 **Status:** All review work lives on `main`. This machine is a
 single-user dev env — no feature branches; continuations land directly
 on main (see memory `feedback_no_branching.md`).

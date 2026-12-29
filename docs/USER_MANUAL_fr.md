@@ -24,7 +24,7 @@
 19. [Référence rapide de l'API](#19-api)
 20. [Glossaire](#glossary)
 21. [Annexe A — Chaîne d'étalonnage des caméras](#appendix-a)
-22. [Annexe B — Chaîne d'étalonnage des projecteurs motorisés](#appendix-b)
+22. [Annexe B — Réglage de visée des projecteurs motorisés](#appendix-b)
 23. [Annexe C — Maintenance de la documentation](#appendix-c)
 24. [Annexe D — Comportement au repos](#appendix-d)
 25. [Annexe E — Télécommande : téléphone Android et palet gyro](#appendix-e)
@@ -222,21 +222,21 @@ Cliquez sur **Enregistrer**. L'objet apparaît comme un rectangle étiqueté sur
 
 ---
 
-### Étape 9 — Lancer l'étalonnage des projecteurs motorisés
+### Étape 9 — Régler la visée des projecteurs motorisés
 
-Avant que les projecteurs motorisés puissent suivre des positions avec précision, étalonnez chacun. Cette étape exige que les nœuds caméra soient positionnés dans la disposition (étape 7) et que le moteur DMX soit en marche (étape 3b).
+Avant que les projecteurs motorisés puissent viser des positions sur scène, donnez à chacun une Home et un sens de mouvement. Cette étape ne nécessite pas de caméra ; le moteur DMX doit être en marche (étape 3b).
 
 Dans l'onglet **Layout**, double-cliquez sur `MH1 SL`. Cliquez sur **Calibrate**.
 
 ![Boutons d'étalonnage dans la boîte de dialogue d'édition d'appareil](screenshots/walkthrough/07-calibrate-buttons.png)
-![Interface de l'assistant d'étalonnage](screenshots/walkthrough/07-calibrate-ui.png)
 
-- Sélectionnez **Green** comme couleur de faisceau (bon contraste sur les sols sombres)
-- Cliquez sur **Start Calibration**
-- L'assistant s'exécute automatiquement à travers huit phases : warmup → découverte → blink-confirm → cartographie/convergence → construction de grille → balayage de vérification → ajustement du modèle → porte paramétrique tenue de côté → sauvegarde
+- Choisissez **Set Home and Movement Direction**
+- Avec les curseurs **Pan** et **Tilt**, amenez le faisceau dans la direction vers laquelle l'appareil est orienté sur le plan, puis cliquez sur **Confirm Home**
+- Répondez aux deux questions de sens : dans quelle direction le faisceau a commencé à bouger lors du balayage pan de 90° (gauche ou droite), puis lors du balayage tilt (bas ou haut), et enregistrez
+- Facultatif : **Calibrate → Verify** vise chaque marqueur ArUco relevé pour que vous indiquiez Hit ou Miss
 - Répétez pour `MH2 SR`
 
-L'étalonnage prend typiquement de 2 à 4 minutes par projecteur. Pour la référence phase par phase complète — ce que fait chaque phase, combien de temps elle devrait prendre, quels replis existent et quoi vérifier quand une phase cale — voir [Annexe B — Pipeline d'étalonnage de projecteur motorisé](#appendix-b--moving-head-calibration-pipeline-draft).
+Comptez une à deux minutes par projecteur. Pour le détail de chaque étape et du modèle de visée, voir [Annexe B — Réglage de visée des projecteurs motorisés](#appendix-b).
 
 ---
 
@@ -947,8 +947,8 @@ projecteur DMX en cliquant sur le nom du profil sous le bouton
     géré au plus bas niveau (`set_fixture_rgb`) et chaque chemin de
     rendu en bénéficie.
 - **Plage pan** / **Plage tilt** — balayage mecanique maximal en
-  degres. Utilise par la calibration des lyres pour normaliser
-  DMX vers angle.
+  degres. Utilise par le modele de visee des lyres pour convertir
+  DMX en angle.
 - **Largeur du faisceau** — degres du cone de faisceau. Utilise pour
   le rendu 3D du cone et pour la prediction de couverture de
   marqueurs.
@@ -1204,69 +1204,12 @@ puisque le préréglage l'installe avec
 
 ---
 
-## 13. Calibration des projecteurs motorises
-
-**But.** La calibration apprend a SlyLED la realite mecanique de chaque projecteur motorise DMX : comment son support est oriente dans l'espace, ou se trouvent ses axes pan/tilt, et dans quel sens un DMX croissant entraine chaque axe. Une fois calibre, toute visee en coordonnees de scene (depuis une timeline, un gyro controller ou un telephone Android) atteint la bonne combinaison pan/tilt — sans essais-erreurs par projecteur.
-
-### Avant de calibrer
-- **Positionnez le projecteur** dans la fenetre 3D (X, Y, Z en mm) et activez `mountedInverted` s'il est suspendu.
-- **Definissez le vecteur de visee de repos** en faisant glisser la sphere rouge dans la vue 3D. C'est la position par defaut a l'allumage.
-- **Enregistrez une camera** qui voit le faisceau sur le sol. Le flux v2 par cible necessite une calibration par marqueurs ArUco (onglet Camera -> Calibrer).
-- **Lancez le moteur Art-Net** — la calibration ecrit directement dans l'univers DMX.
-- **Baissez la lumiere de salle.** La detection de faisceau se fait par contraste.
-
-### Lancement de la calibration
-Sur la ligne du projecteur DMX, cliquez sur **Calibrer**. L'assistant affiche trois blocs :
-
-**Calibration existante** (si le projecteur est deja calibre) :
-- Badge de qualite : **GOOD** (<1,5 deg RMS), **FAIR** (<3 deg RMS), **POOR** (>=3 deg RMS).
-- Resume : RMS, maximum, nombre d'echantillons, nombre de conditionnement.
-- Resultat du balayage de verification (le cas echeant) : RMS et erreur maximale en pixels sur des points non utilises pour l'ajustement.
-- **Recalibrer (rapide, demarrage a chaud)** relance une calibration v2 qui demarre du modele existant — typiquement moins de 10 s contre ~120 s pour une premiere calibration.
-- **Voir residus** ouvre le tableau par echantillon (voir "Reprise d'echantillon" plus bas).
-
-**Options** :
-- **Couleur de faisceau** — la couleur DMX emise pendant la decouverte et l'echantillonnage. Choisissez ce qui contraste le mieux avec le sol (le vert est generalement sur).
-- **Methode** — *Legacy BFS (echantillonnage etendu)* est le flux v1 eprouve. *v2 par cibles* exige une calibration camera ArUco et converge point par point en utilisant le modele parametrique.
-- **Chauffage** — balayage optionnel de 30 s a dimmer 0 avant l'echantillonnage. Recommande pour des projecteurs froids : les moteurs, courroies et modules LED derivent thermiquement dans la premiere minute, et calibrer a froid produit un modele qui derive pendant le spectacle.
-
-En cliquant **Start Calibration**, l'assistant passe en vue d'execution :
-
-- **Barre de progression** avec nom de phase (*Chauffage -> Decouverte -> Echantillonnage -> Ajustement -> Verification*).
-- **Tableau par cible** (mode v2 uniquement) — chaque cible affiche un point d'etat : en attente (gris) -> convergence (orange) -> converge (vert) ou echoue (rouge). Avec nombre d'iterations et erreur finale en pixels.
-- Compter 60 a 120 s pour une premiere calibration, moins de 10 s pour une recalibration a chaud.
-
-### Que signifie un bon ajustement
-A la fin vous obtenez le **resume de qualite** :
-- **Erreur angulaire RMS** — sous 1 deg c'est excellent, sous 3 deg utilisable, au-dessus de 3 deg quelque chose va mal (mauvais echantillon, mauvaise orientation de support, jeu mecanique).
-- **Erreur maximale sur un echantillon** — signale les valeurs aberrantes. Si le max est bien plus grand que le RMS, un seul mauvais echantillon fausse l'ajustement.
-- **Nombre de conditionnement** — sous ~20 : sain ; au-dessus de 100 : echantillons geometriquement faibles (colineaires ou groupes). Ecartez les cibles.
-
-Plus la **verification** sur 2-3 points tenus de cote (non vus par le solveur). Bordure verte : generalise bien ; orange/rouge : surajustement possible.
-
-### Reprise d'un mauvais echantillon
-Le tableau des residus liste chaque echantillon avec son erreur, colore. Cliquez sur la **X** a cote d'un echantillon pour l'exclure — le serveur reajuste a partir des echantillons restants et rafraichit les metriques. **Afficher les residus en 3D** visualise chaque echantillon comme une courte ligne coloree entre la cible voulue et le point predit au sol.
-
-### Position de repos (#493)
-Le vecteur de visee au repos (la sphere rouge en 3D) est maintenant la **position a l'allumage**. Au demarrage du moteur Art-Net, chaque projecteur amorce pan/tilt via `model.inverse(repos)` — les projecteurs s'allument pointes sur quelque chose d'utile, pas ecrases au minimum mecanique.
-
-### Verrou de calibration (#511)
-Pendant une calibration, le projecteur est verrouille : timelines, gyros gyro, telephones Android et le panneau de test DMX sont tous bloques. Un retour HTTP 423 *Locked* est renvoye. Le verrou se libere automatiquement en fin, annulation ou erreur, et ne peut jamais fuiter entre redemarrages du serveur.
-
-### Depannage
-- **"Beam not found"** — reorientez le projecteur vers la zone visible de la camera au sol et relancez.
-- **"No camera homography"** (mode v2) — lancez d'abord la calibration ArUco de la camera.
-- **"Only N of M targets converged"** — la camera ne voit pas certains angles. Deplacez-la ou utilisez le mode legacy BFS qui echantillonne toute la zone visible.
-- **Badge POOR** — verifiez `mountedInverted`, serrez la mecanique (un etrier lache ajoute une erreur aleatoire), relancez avec chauffage active.
-
----
-
 ## 14. Nœuds caméra
 
 Les nœuds caméra sont des ordinateurs monocartes Orange Pi ou
 Raspberry Pi équipés de **caméras USB**. Ils fournissent des
 captures d'image en direct et de la détection d'objets par IA pour
-la préparation du plateau, l'étalonnage des projecteurs motorisés
+la préparation du plateau, les marqueurs cibles de la vérification des projecteurs motorisés
 et le suivi de personnes en direct via le préréglage Spotlight
 Follow Person.
 
@@ -1368,29 +1311,11 @@ Par défaut, seule **Person** est sélectionnée. Ajouter d'autres classes n'a a
 
 ### Étalonnage des projecteurs motorisés
 
-L'assistant d'étalonnage de projecteur motorisé construit une grille d'interpolation qui associe chaque position du plateau aux angles pan/tilt exacts requis pour un projecteur motorisé DMX. Un nœud caméra positionné est requis.
+Les projecteurs motorisés n'ont plus besoin de caméra pour être visés. Chaque projecteur reçoit une **Home** et un **sens de mouvement** via **Calibrate** dans sa fenêtre d'édition, et l'orchestrateur calcule pan/tilt à partir de ces données et de la position et rotation de l'appareil sur le plan. Voir [Annexe B — Réglage de visée des projecteurs motorisés](#appendix-b).
 
-**Prérequis :**
-- Au moins un nœud caméra positionné dans l'onglet Layout
-- Moteur Art-Net en cours d'exécution (`POST /api/dmx/start`)
-- Appareil projecteur motorisé placé sur la disposition avec son profil configuré
-
-**Démarrer l'étalonnage :**
-1. Allez dans l'onglet **Layout** et double-cliquez sur un appareil projecteur motorisé DMX
-2. Cliquez sur le bouton **Calibrate** dans la boîte de dialogue d'édition d'appareil
-3. Choisissez une couleur de faisceau — les options sont vert, magenta, rouge, bleu (choisissez-en une qui contraste avec votre plateau)
-4. Cliquez sur **Start Calibration** — l'assistant prend le relais automatiquement
-
-**Ce qui se passe automatiquement :**
-1. **Découverte** — le projecteur balaie une grille pan/tilt grossière ; la caméra détecte où le faisceau atterrit sur le sol du plateau
-2. **Cartographier la région visible** — la plage pan/tilt qui maintient le faisceau dans le champ de vision de la caméra est identifiée
-3. **Construire la grille d'interpolation** — le projecteur échantillonne systématiquement des points à travers la région visible ; à chaque point, la caméra enregistre les coordonnées exactes du plateau
-
-**Progression :** un panneau de progression en temps réel affiche la phase en cours, le pourcentage complet et une vignette en direct depuis la caméra.
-
-**Résultat :** la grille d'interpolation est enregistrée avec l'appareil et utilisée automatiquement par l'action Track et toutes les actions Pan/Tilt Move pour convertir les coordonnées de l'espace scène en valeurs pan/tilt matérielles.
-
-> **Astuce :** lancez l'étalonnage dans un éclairage ambiant tamisé afin que le faisceau soit clairement visible par la caméra. Utilisez l'option **Beam Color** qui donne le plus haut contraste sur la surface de votre sol.
+Les caméras restent utiles de deux façons :
+- Les **marqueurs ArUco relevés** (annexe A) servent de cibles à **Calibrate → Verify**, qui vise chaque marqueur pour que vous confirmiez à l'œil.
+- Le **suivi** (ci-dessus) fournit à l'action Track des sujets en mouvement à viser.
 
 ### Test d'orientation d'appareil
 
@@ -1582,7 +1507,7 @@ Faites que des projecteurs motorisés DMX suivent automatiquement les personnes 
 - Au moins un appareil projecteur motorisé DMX placé dans l'onglet Layout
 - Profil de projecteur motorisé configuré avec plage pan/tilt
 - Moteur Art-Net/sACN en marche (Settings → DMX → Start)
-- Étalonnage de projecteur motorisé terminé (voir Exemple C) pour une visée précise
+- Réglage de visée terminé (Home et sens de mouvement, voir Exemple C) pour une visée précise
 
 **Étapes :**
 
@@ -1619,8 +1544,8 @@ Faites que des projecteurs motorisés DMX suivent automatiquement les personnes 
 | Problème | Solution |
 |----------|----------|
 | Aucun marqueur personne en 3D | Vérifiez le statut du nœud caméra — le suivi est-il en marche ? Essayez un Scan manuel pour vérifier que la détection fonctionne. |
-| Personne détectée mais les projecteurs ne bougent pas | Vérifiez que le moteur Art-Net est en marche. Vérifiez l'étalonnage du projecteur motorisé. Vérifiez que la lecture de la chronologie est active. |
-| Les projecteurs s'allument mais visent la mauvaise position | Exécutez l'étalonnage de projecteur motorisé (Exemple C). Sans étalonnage, le système utilise des estimations géométriques qui peuvent être imprécises. |
+| Personne détectée mais les projecteurs ne bougent pas | Vérifiez que le moteur Art-Net est en marche. Vérifiez que le projecteur a une Home et un sens de mouvement (Exemple C). Vérifiez que la lecture de la chronologie est active. |
+| Les projecteurs s'allument mais visent la mauvaise position | Vérifiez la position et la rotation de l'appareil sur le plan, puis refaites la Home et le sens de mouvement et lancez Verify (Exemple C). |
 | Les projecteurs répondent avec délai | Normal — la détection tourne à 2 fps avec ~1 s de latence de capture. Les objets temporels ont un TTL de 5 s. |
 
 ---
@@ -1729,106 +1654,40 @@ Faites que des projecteurs motorisés suivent un objet virtuel balayant la scèn
 
 ---
 
-### Exemple C : étalonnage manuel de projecteur motorisé (#381)
+### Exemple C : réglage de visée d'un projecteur motorisé (#381)
 
-Étalonnez un projecteur motorisé afin que le système sache exactement où atterrit son faisceau pour toute position pan/tilt. Ce processus en deux parties découvre d'abord la plage visible du faisceau (grille pan/tilt) puis construit une carte de lumière qui associe chaque position pan/tilt à des coordonnées de scène réelles.
+Donnez à un projecteur motorisé ce qu'il lui faut pour viser n'importe quelle position scène : une **Home** et un **sens de mouvement**. Aucune caméra n'est nécessaire. Ceci remplace l'étalonnage par grille et carte de lumière piloté par caméra, supprimé par #784 ; voir l'[annexe B](#appendix-b) pour le modèle de visée.
 
 **Prérequis :**
-- Au moins un nœud caméra en ligne et positionné dans l'onglet Layout
-- Étalonnage caméra terminé — la caméra doit avoir une carte de scène valide (voir Exemple D)
-- Appareil projecteur motorisé ajouté dans Setup et positionné dans l'onglet Layout
+- Projecteur motorisé ajouté dans Setup avec un profil DMX qui définit les plages pan et tilt
+- Appareil placé dans l'onglet Layout à sa position réelle, avec une rotation qui correspond à son orientation
 - Moteur Art-Net/sACN en marche (Settings → DMX → Start)
-- Éclairage ambiant tamisé — le faisceau doit être clairement visible à la caméra sur le sol
-- Le faisceau doit être visé sur le sol dans le champ de vision de la caméra, pas directement sur la caméra
+- Pour l'étape facultative Verify : marqueurs ArUco relevés sur scène (voir l'exemple D)
 
-**Partie 1 — Découverte pan/tilt et étalonnage de grille**
+**Étapes :**
 
-1. **Ouvrir le panneau d'étalonnage** — allez dans l'onglet Layout. Double-cliquez sur l'appareil projecteur motorisé que vous voulez étalonner. Dans la boîte de dialogue d'édition, cliquez sur le bouton **Calibrate**. L'assistant d'étalonnage s'ouvre en affichant le nom de l'appareil, le statut d'étalonnage actuel (le cas échéant) et les modes d'étalonnage disponibles.
+1. **Ouvrir Calibrate** — onglet Layout → double-cliquez sur le projecteur → **Calibrate** → **Set Home and Movement Direction**.
 
-![Panneau d'étalonnage avant démarrage — affiche le nom de l'appareil et les options d'étalonnage](screenshots/example-c-calibrate-panel.png)
+2. **Définir la Home** — avec les curseurs 16 bits **Pan** et **Tilt**, amenez le faisceau selon l'avant de la rotation de l'appareil, c'est-à-dire la direction que sa rotation sur le plan lui attribue. **Beam ON** allume la lampe pendant le réglage. Cliquez sur **Confirm Home**.
+   - Soignez cette étape : toute visée se mesure depuis la Home, donc une erreur de quelques degrés à la Home se retrouve dans chaque visée.
 
-2. **Choisir la couleur du faisceau** — sélectionnez une couleur qui contraste bien avec la surface de votre sol :
-   - **Vert** fonctionne mieux sur sols sombres (bois, moquette foncée)
-   - **Magenta** fonctionne mieux sur sols clairs (blanc, béton)
-   - **Rouge** ou **Bleu** sont des alternatives si les choix par défaut se confondent avec votre environnement
-   - La couleur importe parce que la caméra utilise un filtrage colorimétrique pour isoler le faisceau de la lumière ambiante
+3. **Sens de mouvement** — le projecteur revient à la Home, marque une pause de 2 secondes, puis pivote de 90° en pan. Indiquez si le faisceau a commencé à aller vers la **gauche** ou la **droite**. Il fait ensuite de même en tilt : **bas** ou **haut**. **Show me again** rejoue le mouvement si vous l'avez manqué. Relisez les réponses et enregistrez.
 
-3. **Lancer la découverte** — cliquez sur **Start Calibration**. Le système exécute une séquence de découverte automatique :
-   - **Phase 1 — Balayage de grille grossière :** l'appareil balaie ~40 positions pan/tilt (8 colonnes × 5 rangées) sur toute sa plage. La caméra guette l'apparition du faisceau sur le sol après chaque mouvement.
-   - **Phase 2 — Raffinement fin :** une fois le faisceau trouvé, le système spiraler vers l'extérieur depuis cette position pour affiner le centre exact de la région visible.
-   - La découverte se termine typiquement en 30–60 secondes. L'indicateur de progression affiche « Discovering... » avec la position de balayage courante.
+4. **Vérifier (facultatif)** — **Calibrate → Verify** parcourt les marqueurs relevés. Pour chacun, cliquez sur **Aim & Lamp On** et indiquez à l'œil **Hit**, **Miss** ou **Skip**. **Verify PASS** signifie aucun raté.
 
-![Découverte en cours — balayage de grille grossière avec la caméra guettant le faisceau](screenshots/example-c-discovery.png)
+5. **Utilisation** — les actions Track, les effets spatiaux, les télécommandes gyro et téléphone et `POST /api/mover/<fid>/aim` visent désormais à partir de la Home et du sens de mouvement. Les deux sont enregistrés avec l'appareil et inclus dans les exports de projet (.slyshow).
 
-4. **Cartographie BFS** — après la découverte, le système cartographie automatiquement toute la région visible :
-   - Depuis la position de faisceau découverte, il avance dans 4 directions (haut/bas/gauche/droite dans l'espace pan/tilt)
-   - À chaque position, la caméra capture une image et détecte le centroïde du faisceau
-   - Le système enregistre la position pixel du faisceau et la convertit en millimètres scène à l'aide de l'homographie de la caméra
-   - La cartographie s'arrête aux frontières où le faisceau quitte le champ de vision de la caméra ou tombe hors de la scène
-   - Collecte jusqu'à 60 positions d'échantillon, typiquement en 2–3 minutes
-   - Le système utilise des temps de settle adaptatifs (0,8–2,5 s) par mouvement et une double capture de vérification pour s'assurer que le faisceau s'est arrêté avant d'enregistrer
-
-5. **Construction et revue de grille** — les échantillons collectés sont compilés en une grille d'interpolation bilinéaire :
-   - Le résumé d'étalonnage affiche :
-     - **Sample count :** nombre de positions détectées avec succès (visez 30+)
-     - **Pan range :** plage normalisée (p. ex. 0,15–0,85 signifie que le faisceau est visible sur 70 % de la plage pan)
-     - **Tilt range :** plage normalisée
-     - **Grid density :** finesse d'échantillonnage de la grille
-   - La grille permet une recherche directe rapide : étant donné une valeur (pan, tilt), calculer le (X, Y) scène où atterrit le faisceau
-
-![Étalonnage de grille terminé — résumé affichant le nombre d'échantillons, la plage pan/tilt et la densité de grille](screenshots/example-c-grid-result.png)
-
-**Partie 2 — Étalonnage de carte de lumière (recherche coordonnées scène vers pan/tilt)**
-
-6. **Construire la carte de lumière** — cliquez sur **Build Light Map**. Cela étend l'étalonnage en balayant une grille systématique 20×15 à travers la région visible découverte :
-   - Pour chaque position de grille, l'appareil se déplace à la valeur pan/tilt
-   - La caméra détecte le faisceau et enregistre les X/Y/Z scène exacts où il atterrit
-   - Cela construit une table de correspondance complète (pan, tilt) → (stageX, stageY, stageZ)
-   - La progression affiche « Building light map... N/300 » avec des mises à jour en temps réel
-   - Temps de complétion typique : 5–10 minutes pour une grille complète 20×15
-
-![Construction de carte de lumière en cours — balayage systématique avec cartographie des coordonnées scène](screenshots/example-c-light-map.png)
-
-7. **Vérifier la recherche inverse** — une fois la carte de lumière construite, utilisez le bouton **Aim** pour tester la correspondance inverse :
-   - Entrez une position cible scène (p. ex. centre scène : X=3000, Y=2000, Z=0)
-   - Cliquez sur **Aim** — le système utilise une interpolation pondérée par l'inverse des distances des 4 échantillons les plus proches de la carte de lumière pour calculer les valeurs pan/tilt exactes
-   - L'appareil se déplace à la position calculée
-   - Vérifiez visuellement que le faisceau atterrit sur (ou très près de) le point cible sur la scène
-   - Essayez 3–4 cibles différentes à travers la scène pour confirmer la précision
-   - Un bon étalonnage devrait placer le faisceau dans les 100–200 mm de la cible à des distances de scène typiques
-
-![Vérification de visée — faisceau visé à la position cible scène à l'aide de la carte de lumière étalonnée](screenshots/example-c-aim-verify.png)
-
-8. **Enregistrer l'étalonnage** — les données d'étalonnage sont automatiquement enregistrées avec l'appareil. La carte de lumière et les données de grille persistent entre les sessions et sont incluses dans les exports de fichier projet (.slyshow).
-   - Les actions Track utilisent la carte de lumière pour viser les personnes détectées
-   - Les actions Pan/Tilt Move l'utilisent pour des balayages interpolés fluides
-   - La vue 3D l'utilise pour afficher des directions de cône de faisceau précises
-
-**Étalonnage manuel (alternative — aucune caméra requise) :**
-
-Si l'étalonnage automatisé n'est pas disponible (pas de caméra, ou la caméra ne peut pas voir le faisceau), utilisez l'assistant d'étalonnage manuel :
-
-1. Onglet Layout → double-cliquez sur le projecteur motorisé → cliquez sur **Manual Calibrate**
-2. **Définir les positions des marqueurs** — ajoutez 4–6 marqueurs physiques à des positions scène connues. Entrez les coordonnées X, Y, Z de chaque marqueur (en mm). Répartissez les marqueurs à travers la scène : avant-gauche, avant-droite, arrière-centre au minimum.
-3. **Jog vers chaque marqueur** — pour chaque marqueur, utilisez les curseurs pan/tilt pour viser manuellement le faisceau jusqu'à ce qu'il atterrisse exactement sur le marqueur physique. Cliquez sur **Record** pour enregistrer l'échantillon (pan, tilt) → (stageX, stageY, stageZ).
-4. **Ajoutez au moins 4 échantillons** répartis à travers la scène pour un bon ajustement affine. Plus d'échantillons (6+) améliorent la précision, en particulier aux bords de la scène.
-5. Cliquez sur **Compute** — le système ajuste une transformation affine 3D à partir de vos échantillons :
-   - `pan = a1*stageX + b1*stageY + c1*stageZ + d1`
-   - `tilt = a2*stageX + b2*stageY + c2*stageZ + d2`
-   - La transformation affine extrapole au-delà des points étalonnés pour une couverture de toute la scène
-
-**Quand ré-étalonner :**
-- Appareil physiquement déplacé vers une nouvelle position ou un nouvel angle
-- Changement de lieu (différentes dimensions de scène ou surface de sol)
-- Après une mise à jour firmware qui change la plage pan/tilt ou le comportement moteur
-- Si la précision de visée se dégrade avec le temps (dérive moteur)
-- Après changement de l'orientation de montage de l'appareil (droit vs. inversé)
+**Quand recommencer :**
+- L'appareil a été déplacé, raccroché ou réorienté (mettez aussi à jour sa position et sa rotation sur le plan)
+- Le montage a changé (posé ou suspendu)
+- Une mise à jour de firmware ou de profil a modifié ses plages ou son sens pan/tilt
+- Verify signale des ratés
 
 ---
 
 ### Exemple D : étalonnage caméra avec marqueurs ArUco (#380)
 
-Étalonnez une caméra afin que les coordonnées pixel puissent être associées à des positions scène réelles. C'est un prérequis pour la détection de faisceau, le suivi de personne et l'étalonnage de projecteur motorisé — sans cela, le système ne peut pas convertir ce que la caméra voit en millimètres scène réels.
+Étalonnez une caméra afin que les coordonnées pixel puissent être associées à des positions scène réelles. C'est un prérequis pour la détection de faisceau, le suivi de personne et les marqueurs cibles de la vérification des projecteurs motorisés — sans cela, le système ne peut pas convertir ce que la caméra voit en millimètres scène réels.
 
 **Prérequis :**
 - Nœud caméra en ligne et joignable sur le réseau (déployez le firmware depuis l'onglet Firmware si nécessaire)
@@ -1906,8 +1765,8 @@ Si l'étalonnage automatisé n'est pas disponible (pas de caméra, ou la caméra
    - Le badge de l'appareil caméra se met à jour pour afficher une coche verte « Cal »
    - Toutes les fonctionnalités qui dépendent de la conversion pixel-vers-scène utilisent maintenant cet étalonnage :
      - **Suivi de personne :** les cadres englobants détectés sont convertis en positions scène
-     - **Détection de faisceau :** les centroïdes de faisceau deviennent des coordonnées scène pour l'étalonnage de projecteur motorisé
-     - **Étalonnage de projecteur motorisé :** tout l'assistant d'étalonnage de projecteur motorisé (Exemple C) en dépend
+     - **Détection de faisceau :** les centroïdes de faisceau deviennent des coordonnées scène
+     - **Marqueurs relevés :** les marqueurs ArUco servent de cibles à la vérification des projecteurs motorisés (Exemple C)
    - Les données d'étalonnage sont incluses dans les exports de fichier projet (.slyshow) pour la portabilité
 
 **Astuces pour un étalonnage précis :**
@@ -1931,7 +1790,7 @@ Utilisez le préréglage intégré **Spotlight: Follow Person** pour faire que d
 - Au moins un nœud caméra en ligne avec détection de personne fonctionnelle (vérifiez d'abord avec un Scan manuel)
 - Au moins un appareil projecteur motorisé DMX placé dans l'onglet Layout
 - Étalonnage caméra terminé (voir Exemple D) pour un positionnement scène précis
-- Étalonnage de projecteur motorisé terminé (voir Exemple C) pour une visée pan/tilt précise
+- Réglage de visée terminé (voir Exemple C) pour une visée pan/tilt précise
 - Moteur Art-Net/sACN en marche
 
 **Étapes :**
@@ -2032,7 +1891,7 @@ Utilisez le préréglage intégré **Spotlight: Follow Person** pour faire que d
 
 ## 20. Glossaire
 
-SlyLED touche à l'éclairage, au réseau, à la vision par ordinateur et au firmware embarqué — cela fait beaucoup d'acronymes et de jargon. Cette section développe chaque acronyme utilisé ailleurs dans le manuel et définit les termes du domaine qui n'ont pas de développement littéral (« précalcul », « univers », « blink-confirm », etc.).
+SlyLED touche à l'éclairage, au réseau, à la vision par ordinateur et au firmware embarqué — cela fait beaucoup d'acronymes et de jargon. Cette section développe chaque acronyme utilisé ailleurs dans le manuel et définit les termes du domaine qui n'ont pas de développement littéral (« précalcul », « univers », « Home », etc.).
 
 Les entrées sont classées alphabétiquement sur la colonne **Terme**. Pour les acronymes qui se regroupent autour d'un concept commun (p. ex. `RX` / `RY` / `RZ`), le groupe apparaît sous le premier membre.
 
@@ -2044,9 +1903,6 @@ Les entrées sont classées alphabétiquement sur la colonne **Terme**. Pour les
 | **ArtDMX** | Paquet DMX Art-Net | Un paquet de données Art-Net de 512 canaux. | §2 Walkthrough étape 3b. |
 | **ArtPoll** | Paquet de découverte Art-Net | La diffusion de découverte Art-Net utilisée pour trouver les ponts. | §2 Walkthrough étape 3a. |
 | **baking** (précalcul) | — | Compilation d'une chronologie en un flux de scènes DMX pré-calculé afin que la lecture n'ait pas à recalculer les effets à chaque image. | §10 Précalcul et lecture. |
-| **battleship search** | — | Stratégie de découverte lors de l'étalonnage qui sonde une grille grossière sur toute la plage pan/tilt avant de raffiner — plus rapide qu'un balayage dense quand la région atteignable du faisceau est petite. | Annexe B §B.3 Découverte. |
-| **BFS** | Breadth-First Search | Algorithme de parcours de graphe qui explore vers l'extérieur depuis un point de départ, un anneau à la fois. Utilisé dans l'étalonnage de projecteur motorisé pour cartographier la frontière de la région visible à partir d'une première position de faisceau détectée. | Annexe B §B.3 Cartographie. |
-| **blink-confirm** | — | Contrôle de rejet des reflets : après détection d'un pixel candidat de faisceau, nudger légèrement pan et tilt et vérifier que le pixel détecté bouge réellement. Un reflet reste en place ; un vrai faisceau bouge. | Annexe B §B.3 ; issue #658. |
 | **CLI** | Command-Line Interface | Interface en ligne de commande (p. ex. `arduino-cli`, `gh`, PowerShell, bash). Le flux de compilation et de flash de l'orchestrateur passe par des outils CLI plutôt que par des IDE. | §15 Firmware ; commandes de compilation CLAUDE.md. |
 | **CPU** | Central Processing Unit | Le processeur principal. CPU0 / CPU1 distinguent les deux cœurs sur l'ESP32 (WiFi épinglé sur l'un, FastLED épinglé sur l'autre). | §14 Nœuds caméra ; particularités matérielles CLAUDE.md. |
 | **CRGB** | Color RGB | Structure C++ de FastLED pour un seul pixel RGB. | Modules firmware (`GigaLED.h`). |
@@ -2058,7 +1914,7 @@ Les entrées sont classées alphabétiquement sur la colonne **Terme**. Pour les
 | **DHCP** | Dynamic Host Configuration Protocol | Comment les appareils d'un réseau obtiennent une adresse IP. Le nom d'hôte de la carte apparaît dans DHCP afin que les routeurs la listent par nom. | §14 Déploiement des nœuds caméra. |
 | **DMX** | Digital Multiplex | Protocole standard de l'industrie pour le contrôle d'éclairage — 512 canaux par univers, transporté sur câble à paire torsadée ou sur Ethernet (Art-Net / sACN). | §2 Walkthrough ; §12 Profils DMX ; annexe B. |
 | **DNS** | Domain Name System | La couche de nommage qui résout un nom d'hôte en adresse IP. SlyLED s'appuie sur **mDNS** (DNS sans configuration sur multicast) pour la résolution de noms entre pairs sur le LAN. | §14 Déploiement des nœuds caméra. |
-| **DOF** | Degrees of Freedom | Axes indépendants selon lesquels un système peut se déplacer. Le modèle paramétrique de projecteur motorisé de SlyLED a 6 DOF (yaw, pitch, roll, décalage pan, décalage tilt, plus échelle). | Annexe B §B.3 Ajustement du modèle. |
+| **DOF** | Degrees of Freedom | Axes indépendants selon lesquels un système peut se déplacer. Un projecteur motorisé en a deux (pan et tilt) ; la pose d'un appareil dans l'espace scène en a six (x, y, z et trois rotations). | Annexe B §B.2. |
 | **EEPROM** | Electrically Erasable Programmable Read-Only Memory | Stockage clé/valeur non volatile adossé à la flash sur le D1 Mini (l'ESP32 utilise NVS à la place). Chaque carte enfant y persiste son nom d'hôte, sa configuration de chaînes et le GPIO/longueur par chaîne. | §4 Configuration des appareils ; limites par carte CLAUDE.md. |
 | **ESP32** | — | Famille de microcontrôleurs Espressif utilisée pour les nœuds exécutants LED (WiFi + double-cœur, jusqu'à 8 chaînes LED). | §4 Configuration des appareils ; §15 Firmware. |
 | **extrinsic** | — | La pose d'une caméra (position + rotation) dans l'espace scène/monde. La sortie de solvePnP. À apparier avec **intrinsic**. | Annexe A §A.4. |
@@ -2069,21 +1925,21 @@ Les entrées sont classées alphabétiquement sur la colonne **Terme**. Pour les
 | **FQBN** | Fully Qualified Board Name | L'identifiant arduino-cli pour une cible de carte, p. ex. `arduino:mbed_giga:giga`. | §15 Firmware. |
 | **GET / POST / PUT / DELETE** | — | Méthodes HTTP. GET lit, POST crée/déclenche, PUT met à jour, DELETE supprime. | §19 Référence API. |
 | **GPIO** | General-Purpose Input/Output | Broche configurable sur un microcontrôleur — utilisée pour les lignes de données LED sur l'ESP32. | §4 Configuration des appareils (ESP32 uniquement). |
+| **Home** | — | Pose DMX pan/tilt enregistrée à laquelle le faisceau d'un projecteur motorisé suit sa rotation sur le plan. Toute visée est calculée à partir d'elle et du sens de mouvement. | Annexe B §B.3. |
 | **homography** (homographie) | — | Matrice 3×3 qui associe des points d'un plan à des points d'un autre via transformation projective. SlyLED utilise une homographie pixel↔sol comme alternative rapide aux extrinsèques 3D complètes pendant l'étalonnage. | Annexe A §A.4. |
 | **HSV** | Hue, Saturation, Value | Représentation colorimétrique utilisée pour la détection de faisceau par filtre colorimétrique (les bandes de teinte identifient « le faisceau vert » indépendamment de la luminosité). | Annexe A §A.8 Détection de faisceau. |
 | **HTML** | HyperText Markup Language | Le balisage dont est fait le SPA. | §3 Guide des plateformes. |
 | **HTTP** | HyperText Transfer Protocol | Protocole requête/réponse derrière chaque appel `/api/*` et chaque page de configuration servie par l'orchestrateur, les nœuds exécutants et les nœuds caméra. | §19 Référence API ; partout. |
 | **HUD** | Heads-Up Display | Superposition affichant l'état en direct (utilisé dans la vue 3D). | §5 Disposition du plateau. |
 | **ID** | Identifier | Toute clé courte qui nomme quelque chose de manière unique (ID d'appareil, ID de marqueur ArUco, etc.). | Partout. |
-| **IK** | Inverse Kinematics | Étant donné un point cible, calculer les valeurs pan/tilt qui y visent le faisceau. Le modèle paramétrique de projecteur motorisé fournit l'IK une fois l'étalonnage terminé. | Annexe B §B.3 Ajustement du modèle. |
+| **IK** | Inverse Kinematics | Étant donné un point cible, calculer les valeurs pan/tilt qui y visent le faisceau. L'IK de SlyLED est le modèle de visée « pente depuis la Home » de `desktop/shared/aim/`. | Annexe B §B.6. |
 | **intrinsic** | — | Les paramètres optiques internes d'une caméra : distance focale (`fx`, `fy`), point principal (`cx`, `cy`) et distorsion de l'objectif. Indépendants de l'emplacement de la caméra — cela, c'est l'**extrinsic**. | Annexe A §A.3. |
 | **IP** | Internet Protocol | Schéma d'adressage des appareils en réseau (`192.168.x.y`). | §14 Nœuds caméra. |
 | **JPEG** | Joint Photographic Experts Group | Format d'image compressé utilisé pour les captures de caméra. | §14 Nœuds caméra. |
 | **JSON** | JavaScript Object Notation | Le format texte utilisé pour les corps de requête/réponse API et les fichiers de données persistés. | §19 Référence API. |
-| **kinematic model** (modèle cinématique) | — | Modèle mathématique qui décrit comment les moteurs d'un appareil traduisent les valeurs DMX pan/tilt en une direction de visée dans l'espace scène. SlyLED ajuste un modèle cinématique à 6 DOF par projecteur motorisé étalonné. | Annexe B §B.3. |
+| **kinematic model** (modèle cinématique) | — | Modèle mathématique qui décrit comment les moteurs d'un appareil traduisent les valeurs DMX pan/tilt en une direction de visée dans l'espace scène. SlyLED utilise un modèle « pente depuis la Home », ancré sur la Home et le sens de mouvement de chaque projecteur. | Annexe B §B.6. |
 | **LAN** | Local Area Network | Le réseau physique/WiFi que l'orchestrateur et les nœuds exécutants partagent. | §2 Walkthrough. |
 | **LED** | Light-Emitting Diode | Les LED RGB adressables (WS2812B et similaires) sont le type d'appareil principal. | §4 Configuration des appareils. |
-| **LM** | Levenberg–Marquardt | Solveur de moindres carrés non linéaires utilisé pour ajuster le modèle paramétrique de projecteur motorisé aux échantillons d'étalonnage. | Annexe B §B.3 Ajustement du modèle. |
 | **LSQ** | Least-Squares | La technique d'ajustement que LM raffine. Lorsque l'étalonnage bascule sur un ajustement « basé sur la médiane », c'est parce que LSQ n'a pas convergé. | Annexe A §A.6. |
 | **MAC** | Media Access Control | Identifiant matériel unique de 48 bits inscrit dans chaque interface WiFi/Ethernet. Les noms d'hôtes des nœuds exécutants sont dérivés de la MAC (p. ex. `SLYC-XXXX`). | §4 Configuration des appareils ; nommage des nœuds. |
 | **Mbed OS** | — | Le système d'exploitation temps réel fonctionnant sur la Giga R1. Explique pourquoi `analogWrite()` et certaines bibliothèques se comportent différemment sur la Giga. | Particularités matérielles CLAUDE.md. |
@@ -2123,7 +1979,7 @@ Les entrées sont classées alphabétiquement sur la colonne **Terme**. Pour les
 | **SVG** | Scalable Vector Graphics | Format d'image vectoriel utilisé par les exportateurs de diagrammes. | Annexe C. |
 | **TCP** | Transmission Control Protocol | Réseau fiable, orienté connexion. Le trafic HTTP (pages de configuration, appels API) circule sur TCP. | Discussion du protocole UDP. |
 | **tiling** | — | Détection de style Sliced-Aided Hyper-Inference (SAHI) : découper une grande image en patchs qui se chevauchent, exécuter le détecteur sur chacun, recoudre les résultats. Améliore la précision de détection des petits objets au prix du temps d'exécution. Contrôlé par l'option `tile` de `/scan`. | §14 Nœuds caméra. |
-| **TTL** | Time-To-Live | Délai après lequel une ressource (p. ex. une réservation de projecteur motorisé) expire automatiquement. Les réservations de mover-control ont un TTL de 15 s. | Annexe B §B.7. |
+| **TTL** | Time-To-Live | Délai après lequel une ressource (p. ex. une réservation de projecteur motorisé) expire automatiquement. Les réservations de mover-control expirent par défaut après 12 s (Settings → Advanced → Calibration Timeouts). | Annexe B §B.8. |
 | **UDP** | User Datagram Protocol | Réseau sans connexion, au mieux. Utilisé pour tout le trafic orchestrateur↔nœud exécutant (découverte, actions, contrôle de runner) parce qu'il est à faible latence et que le protocole filaire tolère une perte occasionnelle de paquets. | Protocole filaire ; CLAUDE.md §Protocole binaire UDP. |
 | **UI** | User Interface | — | Partout. |
 | **universe** (univers) | — | Un espace d'adressage DMX — 1–512 canaux. Un spectacle couvre généralement plusieurs univers ; Art-Net les adresse comme `net.subnet.universe`. | §12 Profils DMX. |
@@ -2144,7 +2000,7 @@ Les entrées sont classées alphabétiquement sur la colonne **Terme**. Pour les
 
 ## Annexe A — Pipeline d'étalonnage de caméra (EBAUCHE)
 
-> ⚠ **EBAUCHE — suppose que tout le travail en vol est fusionné.** Cette annexe décrit le pipeline d'étalonnage caméra en supposant que les issues #610, #651–#661 et #357 sont entièrement implémentées. Certaines fonctionnalités documentées ci-dessous sont **partiellement fusionnées** aujourd'hui (notamment l'étalonnage intrinsèque complet de chaque caméra, l'intégration de la référence obscure dans le pipeline des projecteurs motorisés par #651 et le filtre polygonal de vue sol par #659). Voir `docs/DOCS_MAINTENANCE.md` pour le statut de fusion actuel et les critères de retrait de cette bannière. Issue #662.
+> ⚠ **EBAUCHE — suppose que tout le travail en vol est fusionné.** Cette annexe décrit le pipeline d'étalonnage caméra en supposant que les issues #610, #651–#661 et #357 sont entièrement implémentées. Certaines fonctionnalités documentées ci-dessous sont **partiellement fusionnées** aujourd'hui (notamment l'étalonnage intrinsèque complet de chaque caméra et le filtre polygonal de vue sol par #659). Voir `docs/DOCS_MAINTENANCE.md` pour le statut de fusion actuel et les critères de retrait de cette bannière. Issue #662.
 
 L'étalonnage caméra s'exécute comme une configuration unique par nœud caméra et doit être répété chaque fois qu'une caméra est physiquement déplacée ou réorientée. Il produit, par caméra : une matrice [intrinsèque](#glossary) **K** (distance focale + point principal + distorsion), une pose [extrinsèque](#glossary) (position + rotation dans l'espace scène) et — pour les scènes qui exécuteront des scans de nuage de points — un ajustement d'ancre de profondeur qui corrige la profondeur monoculaire vers la métrique de la scène.
 
@@ -2324,13 +2180,13 @@ Une image de référence obscure est une capture prise avec tous les faisceaux d
 
 **Timing attendu** — ~100 ms par caméra (capture d'image V4L2).
 
-**Quand cela s'exécute** — automatiquement au début de chaque exécution d'étalonnage de projecteur motorisé (voir annexe B §B.3). Peut aussi être déclenché manuellement avant d'exécuter des appels beam-detect.
+**Quand cela s'exécute** — à la demande, avant des appels beam-detect (par exemple depuis `tools/beam_detect_harness.py`). Le réglage de visée des projecteurs motorisés (annexe B) n'utilise plus la caméra.
 
 **Repli** — si le module de détection de faisceau n'est pas disponible sur le nœud, le point de terminaison renvoie 503 et l'appelant continue sans soustraction de référence obscure. La détection de faisceau fonctionne toujours mais est plus sensible à la lumière ambiante.
 
 ### A.6 Nuage de points + fusion multi-caméra
 
-La génération de nuage de points produit une représentation 3D de la scène à partir de la profondeur monoculaire et de la pose caméra. Elle est optionnelle — nécessaire uniquement pour les fonctionnalités qui raisonnent sur les surfaces de la scène (filtrage des cibles d'étalonnage de projecteur motorisé, suivi, effets spatiaux sur une géométrie arbitraire).
+La génération de nuage de points produit une représentation 3D de la scène à partir de la profondeur monoculaire et de la pose caméra. Elle est optionnelle — nécessaire uniquement pour les fonctionnalités qui raisonnent sur les surfaces de la scène (suivi, effets spatiaux sur une géométrie arbitraire).
 
 **Point de terminaison côté caméra** — `POST /point-cloud` avec `{cam, maxPoints, maxDepthMm}`. Renvoie `{points: [[x,y,z,r,g,b], ...], pointCount, inferenceMs, calibrated, fovDeg}`.
 
@@ -2358,7 +2214,7 @@ La caméra sélectionne par défaut le modèle métrique ; le modèle de dispari
 
 ### A.7 Analyse de surface (RANSAC)
 
-Une fois un nuage de points fusionné disponible, `desktop/shared/surface_analyzer.py` extrait les surfaces structurelles afin que l'orchestrateur puisse raisonner dessus (sélection de cible tenant compte des obstacles, intersection faisceau-surface pour l'étalonnage de projecteur motorisé).
+Une fois un nuage de points fusionné disponible, `desktop/shared/surface_analyzer.py` extrait les surfaces structurelles afin que l'orchestrateur puisse raisonner dessus (murs, sol et obstacles, et intersection faisceau-surface).
 
 | Surface | Algorithme | Temps d'exécution attendu | Mode d'échec |
 |---------|------------|---------------------------|--------------|
@@ -2366,11 +2222,11 @@ Une fois un nuage de points fusionné disponible, `desktop/shared/surface_analyz
 | Murs | RANSAC sur les points non sol, ajustement de plan vertical à 2 points, ≥50 inliers ou ≥5 %, max 4 murs | 500 ms–2 s total | Silencieux ; moins de murs rapportés |
 | Obstacles | Grille XY 300 mm + flood-fill, taille de cluster ≥20 points, classé `pillar` si haut+mince sinon `obstacle` | 100–500 ms | Silencieux ; clusters épars rejetés |
 
-**Intersection par lancer de rayon** — `beam_surface_check()` répond « quelle surface un rayon de faisceau frappe-t-il en premier ? ». Utilisé par l'étalonnage de projecteur motorisé pour interpréter les pixels de faisceau détectés comme des points scène lorsque le faisceau atterrit sur un mur ou un pilier plutôt que sur le sol (voir #585/#260). Temps d'exécution typique 10–50 ms.
+**Intersection par lancer de rayon** — `beam_surface_check()` répond « quelle surface un rayon de faisceau frappe-t-il en premier ? ». Elle convertit un pixel de faisceau détecté en point scène lorsque le faisceau atterrit sur un mur ou un pilier plutôt que sur le sol (voir #585/#260). La chaîne d'étalonnage des projecteurs motorisés qui l'appelait a été supprimée par #784. Temps d'exécution typique 10–50 ms.
 
-### A.8 Détection de faisceau (interface utilisée par l'étalonnage de projecteur motorisé)
+### A.8 Détection de faisceau
 
-La détection de faisceau est documentée ici parce qu'elle est *la manière dont le pipeline caméra alimente l'étalonnage des projecteurs motorisés* (annexe B). Les points de terminaison vivent sur le nœud caméra.
+La détection de faisceau repère la tache d'un faisceau allumé dans une image caméra. Le réglage de visée des projecteurs motorisés (annexe B) n'en dépend plus ; elle reste disponible pour le diagnostic et des outils comme `tools/beam_detect_harness.py`. Les points de terminaison vivent sur le nœud caméra.
 
 | Méthode | Chemin | Objet | Temps d'exécution typique |
 |---------|--------|-------|---------------------------|
@@ -2442,338 +2298,166 @@ flowchart LR
 
 <a id="appendix-b"></a>
 
-## Annexe B — Pipeline d'étalonnage de projecteur motorisé
+## Annexe B — Réglage de visée des projecteurs motorisés
 
-> Mis à jour pour l'orchestrateur v1.7.83. Le pipeline décrit ici
-> est l'architecture post-#784 : un vecteur de visée canonique
-> unique (`aim_stage`, #806) est la source de vérité pour chaque
-> projecteur motorisé, le `ParametricFixtureModel` + l'ajustement
-> Levenberg–Marquardt (#488) sont l'IK principale, et l'ancien
-> pipeline SMART qui pilotait les versions d'étalonnage antérieures
-> a été retiré. Le contenu phase par phase ci-dessous a été vérifié
-> contre le `mover_calibrator.py` et `parametric_mover.py` actuels.
+> Décrit le modèle de visée de `desktop/shared/aim/` (#784, #799). Il remplace
+> la chaîne d'étalonnage pilotée par caméra (découverte du faisceau,
+> cartographie BFS, grille d'interpolation, ajustement Levenberg–Marquardt),
+> supprimée par #784. Un projecteur motorisé n'a plus besoin de caméra pour être
+> visé : il lui faut sa position et sa rotation sur le plan, un profil DMX avec
+> plages pan/tilt, une **Home** enregistrée et un **sens de mouvement**.
 
-L'étalonnage de projecteur motorisé s'exécute par appareil projecteur motorisé [DMX](#glossary) après que la/les caméra(s) couvrant sa région atteignable ont été étalonnées (annexe A). Il produit un ensemble d'échantillons + un [modèle cinématique](#glossary) paramétrique à 6 [DOF](#glossary) qui permet à l'orchestrateur de traduire les cibles dans l'espace scène en valeurs DMX pan/tilt exactes, activant l'[IK](#glossary) (cinématique inverse) pour l'action Track et les effets spatiaux.
+Une fois ces éléments en place, l'orchestrateur peut convertir n'importe quelle
+cible de l'espace scène en valeurs DMX pan/tilt 16 bits. C'est ce qu'utilisent
+l'action Track, les effets spatiaux, les télécommandes gyro et téléphone, et
+`POST /api/mover/<fid>/aim`.
 
-### B.1 Vue d'ensemble du pipeline
+### B.1 Vue d'ensemble
 
 ```mermaid
 %%{init: {'theme':'neutral'}}%%
 flowchart TD
-    Start([Start Calibration]) --> Claim[Claim mover<br/>15s TTL]
-    Claim --> Warmup[1 — Warmup<br/>~30s]
-    Warmup --> Discovery{2 — Discovery<br/>45-55s}
-    Discovery -->|Battleship path| BS[Battleship 4x4 grid<br/>+ blink-confirm nudge<br/>~10-15s]
-    Discovery -->|Legacy path| Coarse[Coarse 10x7 scan<br/>+ fine spiral fallback<br/>~45-55s]
-    BS --> MapConv[3 — Mapping / Convergence<br/>35-50s]
-    Coarse --> MapConv
-    MapConv --> Grid[4 — Grid build<br/>&lt;1s]
-    Grid --> Verify[5 — Verification sweep<br/>3-5s advisory]
-    Verify --> Fit[6 — LM model fit<br/>verify_signs → single-combo LM<br/>&lt;1s]
-    Fit --> HoldOut{7 — Held-out<br/>parametric gate<br/>#654}
-    HoldOut -->|pass| Save[8 — Save +<br/>moverCalibrated=true]
-    HoldOut -->|fail| OperatorRetry[Accept / Retry prompt]
-    OperatorRetry -->|Retry| Discovery
-    OperatorRetry -->|Accept| Save
-    Save --> Release[Release claim + blackout]
-    Release --> Done([Complete])
-
-    Discovery -.->|no beam after 80 probes| Error
-    MapConv -.->|fewer than 6 samples| Error
-    Fit -.->|no sign combo fits| Error
-    Error[Phase error] --> Blackout[_cal_blackout<br/>512 zeros + release claim]
+    Place[Placer l'appareil dans l'onglet Layout<br/>position + rotation + profil DMX] --> Home[Définir la Home<br/>faisceau selon l'avant de la rotation]
+    Home --> Dir[Sens de mouvement<br/>balayage pan de 90° : gauche ou droite ?<br/>balayage tilt de 90° : bas ou haut ?]
+    Dir --> Verify{Vérifier<br/>facultatif}
+    Verify -->|viser chaque marqueur ArUco<br/>relevé, Touché / Raté| Ready
+    Dir --> Ready([Prêt : Track, effets spatiaux,<br/>gyro / téléphone, /api/mover/fid/aim])
 ```
 
-### B.2 Référence des phases
+Les deux étapes opérateur se trouvent derrière le bouton **Calibrate** de la
+fenêtre d'édition de l'appareil (onglet Layout). La source du diagramme est
+`docs/diagrams/mover-calibration-flow.mmd`.
 
-| # | Phase | Chaîne d'état | Durée typique | Progrès % | Repli en cas d'échec |
-|---|-------|---------------|----------------|-----------|----------------------|
-| 1 | Warmup | `warmup` | 30 s (configurable via `warmupSeconds`) | 2–8 | Journaliser un avertissement, continuer sans warmup |
-| 2 | Découverte (legacy) | `discovery` | 45–55 s | 10–30 | Abandonner avec statut `error` après 80 sondes |
-| 2′ | Découverte (battleship) | `battleship` → `confirming` | 10–15 s | 10–25 | Abandonner avec `error` ; peut basculer sur la découverte legacy |
-| 3 | Cartographie (BFS legacy) | `mapping` | 35–50 s | 35–70 | Abandonner si <6 échantillons |
-| 3′ | Convergence (v2) | `sampling` | 30–60 s (N cibles × ~1 s chacune) | 30–70 | Abandonner si la convergence échoue sur plusieurs cibles |
-| 4 | Construction de grille | `grid` | <1 s | ~80 | Abandonner si dispersion d'échantillons insuffisante |
-| 5 | Balayage de vérification | `verification` | 3–5 s (3 points tenus de côté) | ~90 | **Consultatif seulement** — ne bloque pas la sauvegarde |
-| 6 | Ajustement du modèle (LM) | `fitting` | <1 s | 85–95 | verify_signs d'abord → LM à combinaison unique ; repli complet à quatre combinaisons si une sonde de signe rate |
-| 7 | Porte paramétrique tenue de côté (#654) | `holdout` | 2–5 s (N cibles non vues) | 95–98 | Présenter une invite Accept/Retry |
-| 8 | Sauvegarde | `complete` | <1 s | 100 | Erreur d'écriture journalisée mais n'affecte pas le drapeau moverCalibrated |
+### B.2 Ce qu'il faut à chaque projecteur motorisé
 
-Statuts supplémentaires de haut niveau : `cancelled`, `error`, `done`.
+| Donnée | Provenance | Sert à |
+|--------|------------|--------|
+| Position (x, y, z mm) | Placement dans l'onglet Layout | Direction de l'appareil vers une cible |
+| Rotation `[rx, ry, rz]` | Fenêtre d'édition de l'appareil (convention de rotation dans CLAUDE.md) | Direction scène du faisceau à la Home |
+| Profil DMX avec `panRange` / `tiltRange` > 0 | Bibliothèque de profils DMX (§12) | Degrés par pas DMX sur chaque axe |
+| Home (`homePanDmx16`, `homeTiltDmx16`) | **Définir la Home** (§B.3) | Pose DMX où le faisceau suit l'avant de la rotation |
+| Sens de mouvement (`homeSecondary`) | **Sens de mouvement** (§B.4) | Sens dans lequel le faisceau bouge quand le DMX augmente, par axe |
 
-```mermaid
-%%{init: {'theme':'neutral'}}%%
-stateDiagram-v2
-    [*] --> Idle
-    Idle --> Claimed: POST /claim
-    Claimed --> Warmup: start
-    Warmup --> Discovery
-    Discovery --> Confirming: candidate found<br/>(battleship path)
-    Confirming --> Discovery: nudge fails<br/>(#658 reflection)
-    Confirming --> Mapping: nudge confirms
-    Discovery --> Mapping: beam found<br/>(legacy path)
-    Mapping --> Grid: samples >= 6
-    Grid --> Verification
-    Verification --> Fitting: advisory pass or skip
-    Fitting --> HeldOut: LM converged
-    HeldOut --> Complete: within tolerance
-    HeldOut --> Idle: retry (operator)
-    Complete --> Idle: released
+La fenêtre Calibrate affiche l'état : **⚠ required** (pas de Home),
+**◐ secondary missing** (Home sans sens de mouvement), **✓ set** (les deux).
 
-    Discovery --> Error: 80 probes exhausted
-    Mapping --> Error: insufficient spread
-    Fitting --> Error: no sign combo fits
-    Error --> Blackout
-    Warmup --> Cancelled: operator cancel
-    Discovery --> Cancelled: operator cancel
-    Mapping --> Cancelled: operator cancel
-    Confirming --> Cancelled: operator cancel
-    Cancelled --> Blackout
+### B.3 Définir la Home
 
-    Warmup --> TimedOut: phase budget #653
-    Discovery --> TimedOut: phase budget #653
-    Mapping --> TimedOut: phase budget #653
-    TimedOut --> Blackout
+1. Dans l'onglet **Layout**, double-cliquez sur le projecteur motorisé puis
+   cliquez sur **Calibrate**.
+2. Choisissez **Set Home and Movement Direction**.
+3. Avec les curseurs 16 bits **Pan** et **Tilt** (et les boutons de réglage
+   fin), amenez le faisceau dans la direction que la rotation de l'appareil
+   sur le plan lui attribue. **Beam ON** allume la lampe pendant le réglage ;
+   **Recentre** ramène les deux axes à mi-course.
+4. Cliquez sur **Confirm Home**. La pose est enregistrée par
+   `POST /api/fixtures/<fid>/home` et l'assistant passe au sens de mouvement.
 
-    Blackout --> Idle: claim released
+La Home est l'ancre de toute visée. Si le faisceau s'écarte de quelques degrés
+de l'avant de la rotation au moment de confirmer, chaque visée sera décalée
+d'autant. Corrigez en refaisant la Home ou en ajustant la rotation de
+l'appareil. `DELETE /api/fixtures/<fid>/home` efface la Home.
+
+### B.4 Sens de mouvement
+
+Le sens de mouvement indique dans quelle direction le faisceau bouge quand la
+valeur DMX augmente. Il varie selon l'appareil et le montage, et le profil seul
+ne permet pas de le savoir.
+
+1. **Étape 1 sur 2 : pan.** Le projecteur revient à la Home, marque une pause
+   de 2 secondes, puis pivote de 90° en pan. Indiquez si le faisceau a
+   *commencé* à se déplacer vers la **gauche** ou vers la **droite** de la salle.
+2. **Étape 2 sur 2 : tilt.** Même chose en tilt : le faisceau a-t-il commencé
+   à descendre (**bas**, vers le sol) ou à monter (**haut**, vers le plafond) ?
+3. Relisez les deux réponses puis enregistrez. Le projecteur est revenu à la
+   Home et rien n'est écrit avant l'enregistrement
+   (`POST /api/fixtures/<fid>/home/secondary`).
+
+**Show me again** rejoue un balayage sans tout recommencer. **Skip** conserve la
+Home mais le projecteur ne peut alors pas être visé : le contrôle des
+projecteurs signale `missing_secondary` et le point de terminaison de visée
+renvoie `400 invalid_fixture`.
+
+### B.5 Vérifier (facultatif)
+
+**Calibrate → Verify** est disponible dès que la Home et le sens de mouvement
+sont enregistrés. L'assistant parcourt un par un les marqueurs ArUco relevés
+(annexe A) : **Aim & Lamp On** envoie `POST /api/mover/<fid>/aim` avec la
+position scène du marqueur, et vous indiquez à l'œil **Hit**, **Miss** ou
+**Skip**. Aucune détection caméra n'intervient et la fiche de l'appareil n'est
+jamais modifiée.
+
+Le résumé compte les touchés, ratés et ignorés. **Verify PASS** signifie aucun
+raté. Un raté vient le plus souvent d'une Home écartée de l'avant de la
+rotation, d'une mauvaise réponse au sens de mouvement, ou d'une position ou
+rotation sur le plan qui ne correspond pas au montage réel.
+
+### B.6 Le modèle de visée (pente depuis la Home)
+
+`desktop/shared/aim/sphere.py` (`AimSphere`) est une correspondance linéaire
+entre angles scène et DMX, ancrée sur la Home :
+
+```
+slope_pan  = sign_pan  × 65535 / panRange      DMX par degré scène
+slope_tilt = sign_tilt × 65535 / tiltRange
+
+pan_dmx16  = homePanDmx16  + slope_pan  × (target_az − home_az)
+tilt_dmx16 = homeTiltDmx16 + slope_tilt × (target_el − home_el)
 ```
 
-### B.3 Détail phase par phase
+- `home_az` / `home_el` sont les angles, dans le repère scène, de l'axe avant de
+  la rotation de l'appareil (convention de visée angulaire de CLAUDE.md :
+  `az > 0` vers +X scène, `el > 0` au-dessus de l'horizon).
+- `sign_pan` / `sign_tilt` proviennent des réponses au sens de mouvement.
+- Au-delà de 360° de pan, une même direction peut être atteinte de plusieurs
+  façons. Le modèle essaie l'angle candidat plus `k × 360°` pour `k` de −2 à +2
+  et garde ceux compris entre 0 et 65535 en DMX ; par défaut il retient le plus
+  proche de la pose actuelle (`?prefer=closest|A|B`).
+- Une cible hors d'atteinte est ramenée au bord le plus proche, et la réponse
+  indique les axes concernés.
+- Atteindre une direction en basculant le tilt au-delà d'une butée (« tilt
+  miroir ») n'est pas modélisé.
 
-```mermaid
-%%{init: {'theme':'neutral'}}%%
-sequenceDiagram
-    actor Op as Operator
-    participant SPA as SPA (calibration.js)
-    participant Orch as Orchestrator<br/>(mover_calibrator.py)
-    participant DMX as Art-Net bridge
-    participant Cam as Camera node
+### B.7 Point de terminaison de visée
 
-    Op->>SPA: Click Start Calibration
-    SPA->>Orch: POST /api/calibration/mover/fid/start
-    Orch->>Orch: _set_calibrating(fid, True)
+`POST /api/mover/<fid>/aim` est la commande de mouvement de bas niveau. Le corps
+est soit une cible scène `{x, y, z}` en mm, soit une direction scène
+`{azDeg, elDeg}`.
 
-    Note over Orch,DMX: Warmup (~30s)
-    loop warmup sweep steps
-        Orch->>DMX: _hold_dmx(pan,tilt,colour)
-    end
+| Réponse | Signification |
+|---------|---------------|
+| `200 {ok, panDmx16, tiltDmx16}` | Pose écrite en DMX. Ajoute `clamped: true` et `axes` si la cible était hors d'atteinte |
+| `200 {ok, poses, picked}` | Avec `?return=poses` : toutes les poses candidates, rien n'est écrit |
+| `400 no_home` | Home non enregistrée |
+| `400 invalid_fixture` | Appareil impossible à modéliser (par exemple sans sens de mouvement) |
+| `400 no_profile` / `not_a_mover` | Profil DMX manquant, ou pas un projecteur motorisé DMX |
+| `400 invalid_body` / `degenerate_target` | Corps mal formé, ou cible à la position même de l'appareil |
+| `404 not_found` | Appareil inexistant |
+| `503 engine_not_running` | Démarrez d'abord le moteur DMX |
 
-    Note over Orch,Cam: Discovery (~45-55s or ~10-15s battleship)
-    loop battleship grid or coarse 10x7
-        Orch->>DMX: set pan,tilt
-        Orch->>Cam: POST /beam-detect
-        Cam-->>Orch: pixel or null
-    end
-    opt battleship hit — blink-confirm (#658)
-        Orch->>DMX: pan + nudge
-        Orch->>Cam: /beam-detect
-        Orch->>DMX: tilt + nudge
-        Orch->>Cam: /beam-detect
-    end
+`?currentPanDmx16=&currentTiltDmx16=` remplace la pose actuelle servant à
+départager les candidates ; sinon la dernière valeur DMX écrite pour l'appareil
+est utilisée.
 
-    Note over Orch,Cam: Mapping / Convergence (~35-50s)
-    loop BFS or per-target converge
-        Orch->>DMX: set pan,tilt
-        Orch->>Cam: /beam-detect (dual-capture #655)
-    end
+### B.8 Réglages et fonctions associées
 
-    Note over Orch: Grid build (<1s, sync)
-    Note over Orch,Cam: Verification sweep (3-5s)
-    Note over Orch: verify_signs probes → single-combo LM fit
-    Note over Orch,Cam: Held-out parametric gate (#654)
-
-    alt within tolerance
-        Orch->>Orch: fixture.moverCalibrated=true
-    else too high
-        Orch-->>SPA: prompt Accept/Retry
-    end
-
-    Orch->>DMX: blackout
-    Orch->>Orch: _set_calibrating(fid, False)
-    SPA-->>Op: complete
-```
-
-#### 1. Warmup
-
-- **Objet** — faire cycler l'appareil sur toute la plage pan/tilt pour que les courroies des moteurs soient thermiquement et mécaniquement stabilisées avant que les mesures ne commencent. Réduit les artefacts de jeu dans les premiers échantillons.
-- **Préconditions** — profil DMX valide sur l'appareil ; moteur Art-Net en marche ; verrou d'étalonnage engagé.
-- **Durée attendue** — 30 s par défaut (paramètre `warmupSeconds`). Six sous-balayages (pan±, tilt±, deux diagonales) × 20 pas chacun, ~0,25 s par pas.
-- **Attente opérateur** — le faisceau balaie visiblement la scène ; la barre de progression passe de 2 % à 8 %.
-- **Repli** — si le warmup lève une exception, journaliser un avertissement et passer ; l'étalonnage continue.
-- **Annulation** — `_check_cancel()` à l'intérieur de chaque boucle `_hold_dmx` lève `CalibrationAborted`.
-
-#### 2. Découverte
-
-Deux chemins de code existent. Le chemin battleship est préféré quand l'homographie caméra est fiable ; le chemin legacy est le repli quand l'homographie est indisponible (p. ex. pas de marqueurs relevés visibles).
-
-**Battleship (préféré, statut `battleship` + `confirming`) :**
-
-- Grille grossière 4×4 aux centres de bin pan/tilt `{0,125, 0,375, 0,625, 0,875}²` — 16 sondes. Par #661, la densité de grille s'adapte à la plage de pan et à la largeur de faisceau attendue ; par défaut 4×4 mais peut se réduire à 3×3 ou s'étendre à 5×5 pour les appareils à large pan.
-- Sur le premier candidat pixel détecté, exécuter la routine **blink-confirm** (#658) : nudger pan de `confirm_nudge_delta` (≈ 0,02 de la plage pleine) et vérifier que le pixel détecté bouge ; nudger tilt de même. Si les **deux** deltas pixel dépassent `min_delta`, le candidat est confirmé. Sinon, c'était un reflet et il est rejeté — la découverte reprend.
-- **Durée attendue** 10–15 s (16 sondes × 0,6 s de settle, plus 4 nudges × 0,6 s quand un candidat hit).
-- **Repli en cas d'échec** — retomber sur le chemin legacy coarse+spiral, ou abandonner à `error`.
-
-**Legacy (statut `discovery`) :**
-
-- Sonde initiale à la visée de démarrage à chaud (prédiction du modèle ou estimation géométrique d'après le FOV caméra).
-- Grille grossière 10×7 : bins pan `0,02 + 0,96·i/9`, bins tilt `0,1 + 0,85·j/6` — 70 sondes. Chaque sonde passe par `_wait_settled`, qui réutilise la même machinerie de settle adaptatif (`SETTLE_BASE = 0,4 s` avec escalade `[0,4, 0,8, 1,5] s`) que la phase de cartographie — pas une constante `SETTLE` fixe séparée.
-- Si le balayage grossier rate, spiraler vers l'extérieur depuis la visée de démarrage à chaud en coquilles rectangulaires à `STEP = 0,05`, jusqu'à `MAX_PROBES = 80` sondes totales.
-- **Durée attendue** — 45–55 s dans le pire cas.
-- **Repli en cas d'échec** — abandonner avec `error` ; appeler `_cal_blackout()`.
-
-**Attentes opérateur** — le faisceau balaie à travers une grille visible de positions. Si le faisceau atterrit clairement là où la caméra peut le voir mais que la détection échoue, vérifiez la référence obscure §A.5 et la configuration du filtre colorimétrique §A.8.
-
-#### 3. Cartographie (BFS legacy) / Convergence (v2)
-
-**BFS legacy (statut `mapping`) :**
-
-- BFS depuis la graine découverte `(pan, tilt, pixel)`. Chaque pas détecte le faisceau et, en cas de succès, met en file d'attente quatre voisins (haut/bas/gauche/droite par `STEP`). La perte du faisceau marque la cellule courante comme une frontière de région visible ; les détections obsolètes (où le pixel bouge à peine malgré un grand delta pan/tilt) sont rejetées comme bruit.
-- Le settle adaptatif (#655) met à l'échelle le temps de settle par sonde selon la distance de mouvement, avec des niveaux d'escalade `[0,4, 0,8, 1,5] s`. La double capture avec un écart de vérification de 0,2 s et un seuil de dérive de 30 pixels filtre les images en cours de mouvement ; le filtrage médian sur la paire de captures rejette les valeurs aberrantes.
-- **Cibles** — `_map_target = 50` échantillons (minimum dur 6 ; borné par `MAX_SAMPLES = 80`).
-- **Durée attendue** — 35–50 s.
-
-**Convergence v2 (statut `sampling`) :**
-
-- Pour chaque cible issue de `pick_calibration_targets` (filtrée à travers le polygone de vue sol caméra par #659), faire converger le faisceau sur le pixel cible via `converge_on_target_pixel`.
-- **Raffinement par bracket-and-retry (#660)** — `bracket_step = 0,08` initial. Quand le faisceau est perdu, diviser par deux le pas et revenir vers le meilleur offset connu dans la direction de l'erreur. `BRACKET_FLOOR` dépend maintenant du fixture : `1 / (2^pan_bits − 1)` — environ `0,0039` en pan 8 bits et `0,0000153` en 16 bits, donc la boucle s'épuise à la résolution DMX réelle du fixture plutôt qu'à l'ancien plancher `1/255` réservé au 8 bits (#679). Réinitialiser `bracket_step` à 0,08 à la ré-acquisition du faisceau. Convergence typique : 5–10 itérations ; max 25.
-- **Durée attendue** — 30–60 s (N cibles × ~1 s chacune).
-
-**Repli** — si moins de 6 échantillons sont collectés, abandonner avec `error`.
-
-#### 4. Construction de grille
-
-- Pur calcul : extraire les valeurs pan/tilt uniques des échantillons, trier, remplissage au plus proche voisin pour les cellules manquantes.
-- **Durée attendue** — <100 ms, pas d'I/O.
-- **Repli** — si la dispersion d'échantillons est insuffisante pour former une grille, abandonner avec `error`.
-
-#### 5. Balayage de vérification
-
-- Choisir 3 cibles aléatoires dans les limites de la grille, en évitant les échantillons d'ajustement d'une marge ≥0,05 pan/tilt, avec un rétrécissement intérieur de 10 % pour esquiver les bords d'interpolation faibles.
-- Pour chacune : prédire le pixel via recherche dans la grille, détecter le faisceau réel, calculer l'erreur pixel.
-- **Durée attendue** — 3–5 s (3 × ~1 s settle+détection).
-- **Consultatif seulement** — journalise un avertissement si un point échoue ; ne **bloque pas** la sauvegarde.
-
-#### 6. Ajustement du modèle (paramétrique, Levenberg-Marquardt)
-
-- **La vérification de signes (#652 / §8.1) s'exécute AVANT l'ajustement LM.** Juste après que la découverte renvoie `(pan, tilt, pixel)`, le thread émet deux sondes supplémentaires (`pan + 0,02`, `tilt + 0,02`) et appelle `verify_signs` sur les deltas pixel pour calculer `(pan_sign, tilt_sign)`. Ces signes alimentent `fit_model(..., force_signs=(ps, ts))` de sorte que la LM n'effectue **qu'un seul** ajustement au lieu de quatre.
-- Repli — si une sonde de signe ne détecte pas de faisceau, `force_signs` reste `None` et `fit_model` exécute la recherche complète à quatre combinaisons et choisit le candidat de plus faible RMS.
-- Lorsque les deux meilleurs candidats s'accordent à 0,2° RMS près ET que l'appelant n'a pas fourni `force_signs`, `FitQuality.mirror_ambiguity` est mis à True et exposé par l'endpoint de statut (#679) afin que l'UI puisse marquer la calibration pour un nouvel essai manuel.
-- `scipy.optimize.least_squares` avec perte `soft_l1` (`f_scale=0.05`) ajuste cinq paramètres continus (mount yaw/pitch/roll + offsets pan/tilt) ; jusqu'à 120 itérations.
-- **Durée attendue** — <1 s au total (verify_signs + ajustement LM unique).
-- **Repli** — si les 4 combinaisons ne convergent pas, lever `RuntimeError` ; l'appelant abandonne avec `error`.
-
-#### 7. Porte paramétrique tenue de côté (#654)
-
-- Après ajustement, piloter l'appareil vers 2–3 cibles **non vues** (non utilisées en découverte, cartographie ou vérification) et mesurer le résidu au niveau pixel contre la prédiction du modèle.
-- Si le résidu est dans la tolérance, définir `fixture["moverCalibrated"] = True`.
-- Si le résidu dépasse la tolérance, renvoyer le résultat au SPA comme invite Accept/Retry : l'opérateur peut accepter (drapeau toujours défini, marqué comme dégradé) ou relancer l'étalonnage depuis la découverte.
-- **Durée attendue** — 2–5 s.
-
-#### 8. Sauvegarde + libération
-
-- Persister `samples`, dictionnaire `model`, métriques `fitQuality` et métadonnées par phase dans `desktop/shared/data/fixtures.json`.
-- Définir `fixture["moverCalibrated"] = True` (si pas déjà fait).
-- Libérer le verrou d'étalonnage via `_set_calibrating(fid, False)` — le moteur mover-follow reprend l'écriture pan/tilt.
-- Blackout de l'appareil.
-
-### B.4 Budget de temps + blackout-sur-timeout (#653)
-
-Chaque phase a un budget horloge par phase. S'il est dépassé, la phase lève `PhaseTimeout`, interceptée par le thread d'étalonnage de haut niveau, qui alors :
-
-1. Appelle `_cal_blackout()` — envoie 512 zéros à l'univers de l'appareil pendant 0,3 s.
-2. Libère le verrou d'étalonnage.
-3. Définit `job["status"] = "error"`, `job["phase"] = "<phase>_timeout"`.
-4. Signale `tier-2 handoff` dans le dict de statut afin que le SPA puisse suggérer le niveau de diagnostic suivant.
-
-Budgets par défaut (peuvent être écrasés par appareil via `calibrationBudgets` dans les paramètres) :
-
-| Phase | Budget par défaut |
-|-------|-------------------|
-| Warmup | 60 s |
-| Découverte | 120 s |
-| Cartographie / Convergence | 180 s |
-| Construction de grille | 10 s |
-| Balayage de vérification | 30 s |
-| Ajustement du modèle | 15 s |
-| Porte tenue de côté | 30 s |
-
-Budget total par défaut : ~7,5 min, bien au-dessus du temps d'exécution typique de 2–4 min.
-
-### B.5 Chemin d'annulation
-
-L'annulation peut provenir de trois sources : opérateur (`POST /api/calibration/mover/<fid>/cancel`), timeout de phase (§B.4) ou exception non gérée. Les trois convergent vers le même nettoyage :
-
-1. **Blackout immédiat au premier plan** (initié par l'opérateur uniquement) : sur la requête `/cancel`, l'orchestrateur met à zéro la fenêtre de canaux de l'appareil sur le tampon du moteur Art-Net en cours d'exécution au premier plan, afin que la prochaine image de 25 ms porte des zéros au pont — l'opérateur voit la lumière s'éteindre immédiatement.
-2. **Remontée en arrière-plan** : le thread d'étalonnage définit `_cancel_event`, que `_check_cancel()` à l'intérieur de `_hold_dmx` capte et lève `CalibrationAborted`. L'exception se propage à `_mover_cal_thread`, qui la capture, appelle `_cal_blackout()` (512 zéros + libération), définit `status = "cancelled"`, `phase = "cancelled"`.
-3. **Libération du verrou** — `_set_calibrating(fid, False)` est toujours appelé dans le nettoyage, indépendamment du chemin qui a déclenché l'annulation.
-
-### B.6 Modes d'échec et diagnostics opérateur
-
-| Symptôme | Cause probable | Quoi vérifier / essayer |
-|----------|----------------|-------------------------|
-| La découverte termine 80 sondes sans trouver de faisceau | Faisceau trop faible, la caméra ne le voit pas, mauvaise couleur, projecteur motorisé pas réellement allumé | Vérifiez que l'appareil est alimenté et répond ; augmentez le seuil ; exécutez le Test d'orientation d'appareil (§14) ; vérifiez la configuration colorimétrique §A.8 ; tamisez les lumières de la salle |
-| La découverte trouve le faisceau immédiatement mais blink-confirm rejette toujours | Surface réfléchissante (miroir, verre, sol poli) détectée au lieu du faisceau | Ajoutez un matériau diffus sur le réflecteur ; choisissez une autre couleur de faisceau ; éloignez la visée de démarrage à chaud du projecteur du réflecteur |
-| Cartographie / convergence abandonne avec « fewer than 6 samples » | La frontière BFS est trop étroite — la caméra ne voit qu'une petite tranche de la plage pan/tilt | Repositionnez la caméra pour voir plus du sol ; augmentez le nombre de caméras ; vérifiez que la position du projecteur motorisé dans la disposition correspond à la réalité |
-| Le drapeau `moverCalibrated` ne se définit jamais | La porte tenue de côté échoue | Vérifiez l'invite Accept/Retry ; si un résidu est rapporté, un Accept conserve le drapeau mais le marque dégradé ; un Retry complet redémarre depuis la découverte |
-| La vérification de signes journalise une ambiguïté miroir | L'ajustement voit deux combinaisons de signes également bonnes | Vérifiez la direction physique pan/tilt du projecteur motorisé contre le Test d'orientation d'appareil §14 ; il peut être nécessaire de basculer les drapeaux Invert Pan/Tilt ou Swap Pan/Tilt |
-| L'étalonnage « se bloque » à une phase | Budget de phase (#653) pas encore déclenché ; ou moteur Art-Net arrêté en cours d'exécution | Attendez jusqu'au budget de phase ; vérifiez que le moteur est en marche (`POST /api/dmx/start` sinon) ; si toujours bloqué, annulez et consultez le log de l'orchestrateur |
-| La lumière clignote brièvement puis s'arrête, le statut reste `running` | L'annulation au premier plan s'est produite mais le thread d'arrière-plan se déroule encore | Normal ; le nettoyage d'arrière-plan se termine en 1–2 s |
-
-### B.7 Référence des paramètres de réglage
-
-**Réglable par l'opérateur (#680) — Réglages → Avancé → Délais de calibration.**
-Les constantes ci-dessous sont les valeurs par défaut livrées ; l'opérateur
-peut les surcharger via le panneau Avancé, qui persiste dans
-`desktop/shared/data/settings.json` sous `calibrationTuning`. Les
-surcharges sont lues au début de chaque phase, donc un changement prend
-effet à la prochaine calibration sans redémarrage du serveur. La
-validation est centralisée dans `CAL_TUNING_SPEC`
-(`parent_server.py`) ; POST /api/settings rejette les valeurs hors
-plage avec un 400. Chaque constante ci-dessous a une entrée
-correspondante dans `CAL_TUNING_SPEC` sauf celles marquées « fixe »
-(p. ex. `STEP`, `MAX_SAMPLES` est exposé sous `bfsMaxSamples`,
-`BRACKET_FLOOR` est dérivé par fixture et non réglable selon #679).
-
-Constantes dans `desktop/shared/mover_calibrator.py` :
-
-| Constante | Défaut | Rôle |
-|-----------|--------|------|
-| `SETTLE` (legacy) | 0,6 s | Settle par sonde avant détection |
-| `SETTLE_BASE` (#655) | 0,4 s | Base de settle adaptatif avant escalade |
-| `SETTLE_ESCALATION` | `[0.4, 0.8, 1.5]` s | Niveaux d'escalade sur retry de dérive pixel |
-| `SETTLE_VERIFY_GAP` | 0,2 s | Espacement de double capture pour filtre médian |
-| `SETTLE_PIXEL_THRESH` | 30 px | Seuil de dérive inter-capture pour « settled » |
-| `STEP` | 0,05 | Pas fin de spirale (pan/tilt normalisé) |
-| `MAX_SAMPLES` | 80 | Plafond dur sur les échantillons BFS |
-| `COARSE_PAN` | 10 | Bins pan de grille grossière legacy |
-| `COARSE_TILT` | 7 | Bins tilt de grille grossière legacy |
-| `BRACKET_FLOOR` | `1 / (2^pan_bits − 1)` | Plancher de raffinement de convergence — dépend du fixture (8 bits → `≈0,0039`, 16 bits → `≈0,0000153`) (#679) |
-
-Constantes dans `desktop/shared/mover_control.py` :
-
-| Constante | Défaut | Rôle |
-|-----------|--------|------|
-| Claim TTL (`moverClaimTtlS`, #680) | 15 s | Libération automatique si la réservation n'est pas rafraîchie |
-
-Budgets de temps par phase (depuis `CAL_TUNING_SPEC` dans `desktop/shared/parent_server.py`, #680) :
-
-| Clé | Défaut | Plage | Rôle |
-|-----|--------|-------|------|
-| `discoveryBattleshipS` | 60 s | 20 – 300 | Budget du scan grille grossière |
-| `discoveryColourFallbackS` | 90 s | 30 – 300 | Budget du repli colorimétrique legacy |
-| `mappingS` | 120 s | 30 – 600 | Budget de cartographie BFS (plafond souple) |
-| `fitS` | 10 s | 5 – 60 | LM + construction de grille |
-| `verificationS` | 30 s | 5 – 120 | Vérification grille + paramétrique tenue de côté |
-| `warmupSeconds` | 30 s | 0 – 120 | Balayage de chauffe des moteurs avant calibration |
-| `bfsMaxSamples` | 80 | 20 – 300 | Plafond dur sur les échantillons BFS |
-| `convergeMaxIterations` | 25 | 5 – 100 | Boucle bracket-and-retry par cible |
-| `battleshipPan/TiltStepsMin/Max` | 3 / 8 / 3 / 6 | voir spec | Bornes de grille adaptative (#661) |
-
-### B.8 Fonctionnalités associées
-
-- **Contrôle unifié des projecteurs motorisés** — voir CLAUDE.md §« Unified mover control (gyro + Android) ». L'étalonnage doit être complet et `moverCalibrated` doit être défini avant que le mover-control manuel (gyro/téléphone) n'utilise le modèle paramétrique ; sans cela, la couche de contrôle se replie sur le passthrough DMX pan/tilt brut.
-- **Test d'orientation d'appareil** — §14 « Fixture Orientation Test ». Exécutez-le d'abord si les axes pan/tilt du projecteur physique ne correspondent pas aux attentes.
-- **Action Track** — §8 « Track Action ». Consomme la grille d'interpolation + le modèle paramétrique pour viser des sujets mobiles.
+- **TTL de réservation** (`moverClaimTtlS`, Settings → Advanced → Calibration Timeouts, 12 s par
+  défaut) : une réservation gyro ou téléphone sur un projecteur est libérée si
+  elle n'est pas rafraîchie à temps. Le même panneau contient **Max scan age**
+  (`maxScanAgeMinutes`, 10 min par défaut) pour les scans caméra.
+- **Contrôle unifié des projecteurs** (gyro et téléphone) : utilise le même
+  modèle de visée. Sans Home ni sens de mouvement, le projecteur ne bouge pas et
+  la réservation signale `missing_home` ou `missing_secondary`.
+- **Retour au repos** : les chemins d'abandon, d'annulation et de libération
+  ramènent le projecteur à sa Home (`desktop/shared/aim/park.py`). Les lampes
+  restent dans leur état.
+- **Position de l'appareil par marqueurs** (API seulement) :
+  `POST /api/calibration/fixture/<fid>/verify-pose/*` calcule les x/y/z d'un
+  appareil à partir de visées confirmées par l'opérateur sur des marqueurs au
+  sol. Le SPA ne l'expose pas encore.
+- **Test d'orientation d'appareil** (§14) : à faire d'abord si les axes
+  pan/tilt physiques ne se comportent pas comme prévu.
+- **Action Track** (§8) : vise les sujets en mouvement avec ce modèle.
 
 ---
 
@@ -2787,7 +2471,7 @@ Budgets de temps par phase (depuis `CAL_TUNING_SPEC` dans `desktop/shared/parent
 
 Toute pull request qui modifie le comportement d'étalonnage dans l'un de ces fichiers doit inclure une révision de l'annexe A ou B dans la même PR :
 
-**Étalonnage des projecteurs motorisés :** `desktop/shared/mover_calibrator.py`, `mover_control.py`, `parametric_mover.py`, `desktop/shared/spa/js/calibration.js`, `desktop/shared/parent_server.py` (routes `/api/calibration/mover/*`).
+**Étalonnage des projecteurs motorisés :** the `desktop/shared/aim/` package (`sphere.py`, `stage_frame.py`, `profile_mechanics.py`, `park.py`, `routes.py`, `_rotmat.py`), `mover_control.py`, `dmx_profiles.py` (métadonnées mécaniques pan/tilt), `desktop/shared/spa/js/calibration.js`, `desktop/shared/parent_server.py` (routes `/api/mover/<fid>/aim`, `/api/fixtures/<fid>/home*`, `/api/calibration/fixture/<fid>/verify-pose/*`, `/api/mover-control/*`).
 
 **Étalonnage des caméras :** `firmware/orangepi/camera_server.py`, `beam_detector.py`, `depth_estimator.py`, `desktop/shared/space_mapper.py`, `surface_analyzer.py`, `camera_math.py`, `desktop/shared/parent_server.py` (routes `/api/aruco/markers*`, `/api/cameras/<fid>/stage-map`, `/api/cameras/<fid>/aruco/*`, `/api/cameras/<fid>/intrinsic*`, `/api/cameras/<fid>/beam-detect`, `/api/space/scan`).
 
@@ -2795,11 +2479,10 @@ Toute pull request qui modifie le comportement d'étalonnage dans l'un de ces fi
 
 Sur une PR qui touche à l'étalonnage, vérifiez que :
 
-- Les noms de phases dans `mover_calibrator.py` correspondent au tableau de l'annexe B §B.2
-- Les constantes de temporisation du tableau §B.7 correspondent toujours au code
+- La formule de visée de l'annexe B §B.6 correspond toujours à `desktop/shared/aim/sphere.py`, et le tableau d'erreurs du §B.7 à `desktop/shared/aim/routes.py`
+- Les étapes Set Home / sens de mouvement / Verify (§B.3–§B.5) correspondent à l'assistant du SPA, et les réglages du §B.8 à `CAL_TUNING_SPEC`
 - Les chemins d'endpoints ainsi que les formes de requête et de réponse de l'annexe A correspondent aux signatures des routes Flask
 - Le schéma de rotation v2 (§A.9) correspond toujours à `camera_math.py::rotation_from_layout`
-- Les chaînes d'état écrites dans le dictionnaire de statut d'étalonnage correspondent au diagramme de la machine à états
 
 La liste de contrôle complète, y compris la vérification du rendu des diagrammes Mermaid sous `docs/diagrams/` et les critères de retrait de la bannière BROUILLON, se trouve dans `docs/DOCS_MAINTENANCE.md`.
 
@@ -2811,17 +2494,12 @@ La liste de contrôle complète, y compris la vérification du rendu des diagram
 
 ### C.4 Contrôle d'application
 
-Aucun contrôle de dérive automatique n'est en place pour l'instant. Options proposées, par ordre croissant de coût :
-
-1. Case à cocher du modèle de pull-request
-2. Grep via CI : échoue les PR qui touchent à la liste source sans toucher à `docs/USER_MANUAL.md`, avec une étiquette de dérogation
-3. Agent de dérive planifié (hebdomadaire)
-
-Ces mesures nécessitent des modifications de la configuration CI et sont suivies comme éléments connexes sous #662.
+- `.github/workflows/docs-drift.yml` (#672) exécute `tools/docs/drift_check.py` sur les PR qui touchent aux fichiers sources (simple rappel, jamais bloquant) et chaque semaine (ouvre une PR de rapport de dérive).
+- Contrôles CI bloquants : `tests/test_931_dead_module_docs.py` échoue quand une doc présente comme actuel un module supprimé par #784 ; `tests/test_975_api_md_routes.py` et `tests/test_930_manual_api_table.py` échouent quand les références d'API citent des routes inexistantes.
 
 ### C.5 Retrait de la bannière BROUILLON
 
-Les bannières BROUILLON sur les annexes A et B devront être retirées une fois que les éléments en cours listés dans `docs/DOCS_MAINTENANCE.md §"When to bump the DRAFT banner"` seront tous confirmés comme fusionnés. Au moment de la rédaction de cette annexe (2026-04-23), les éléments suivants sont connus pour être partiels ou pas encore en code : #653 budgets de temps, #654 porte paramétrique mise de côté, #655 suréchantillonnage médian complet, #658 confirmation par clignotement hors chemin battleship, #659 filtre de cible par polygone de vue du sol, #661 densité battleship adaptative.
+L'annexe A garde sa bannière BROUILLON tant que les éléments listés dans `docs/DOCS_MAINTENANCE.md §"When to bump the DRAFT banner"` ne sont pas confirmés. L'annexe B a été réécrite pour le modèle de visée de #784 (#931) et n'a pas de bannière.
 
 <!-- review-status: pending -->
 

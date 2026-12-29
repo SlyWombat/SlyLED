@@ -616,16 +616,9 @@ def capture_examples():
             shutil.copy2(src, dst)
             print(f'    Copied regression screenshot: {src_name} → {dst_name}')
 
-    # ── Create placeholder images for calibration screenshots ──
-    # These need real hardware; provide labeled placeholders for the manual build
-    _create_placeholder('example-c-discovery.png',
-                        'Discovery in progress\nCoarse grid scan with camera detecting beam')
-    _create_placeholder('example-c-grid-result.png',
-                        'Grid calibration complete\nSample count, pan/tilt range, grid density')
-    _create_placeholder('example-c-light-map.png',
-                        'Light map build in progress\nSystematic sweep with stage coordinate mapping')
-    _create_placeholder('example-c-aim-verify.png',
-                        'Aim verification\nBeam aimed at target using calibrated light map')
+    # ── Create placeholder images for screenshots that need real hardware ──
+    # (#931: the example-c discovery/grid/light-map/aim placeholders went with
+    # the camera-driven mover calibration that #784 deleted.)
     _create_placeholder('example-d-detection.png',
                         'Camera snapshot with ArUco markers detected\nGreen overlays showing marker IDs')
     _create_placeholder('example-d-result.png',

@@ -102,7 +102,7 @@ _TR = {
     # Example section headings
     'Example A: Camera Tracking — Moving Heads Follow a Person': 'Exemple A\u00a0: Suivi cam\u00e9ra \u2014 Les lyres suivent une personne',
     'Example B: Mover Tracking with Spatial Effects': 'Exemple B\u00a0: Suivi de lyres avec effets spatiaux',
-    'Example C: Mover Calibration': 'Exemple C\u00a0: Calibration des lyres',
+    'Example C: Moving-Head Aim Setup': 'Exemple C\u00a0: R\u00e9glage de vis\u00e9e des lyres',
     'Example D: Camera Calibration with ArUco Markers': 'Exemple D\u00a0: Calibration cam\u00e9ra avec marqueurs ArUco',
     'Prerequisites': 'Pr\u00e9requis',
     'Steps': '\u00c9tapes',
@@ -112,9 +112,7 @@ _TR = {
     'Part 1 — Stage and Fixture Setup': 'Partie 1 \u2014 Sc\u00e8ne et configuration des projecteurs',
     'Part 2 — 3D Layout and Spatial Effect': 'Partie 2 \u2014 Disposition 3D et effet spatial',
     'Part 3 — Timeline, Bake, and Playback': 'Partie 3 \u2014 Timeline, compilation et lecture',
-    'Part 1 — Pan/Tilt Discovery and Grid Calibration': 'Partie 1 \u2014 D\u00e9couverte pan/tilt et calibration de grille',
-    'Part 2 — Light Map (Stage to Pan/Tilt Lookup)': 'Partie 2 \u2014 Carte lumineuse (sc\u00e8ne vers pan/tilt)',
-    'Manual Calibration (No Camera)': 'Calibration manuelle (sans cam\u00e9ra)',
+    'When to Redo It': 'Quand recommencer',
     'Part 1 — Prepare and Place Markers': 'Partie 1 \u2014 Pr\u00e9parer et placer les marqueurs',
     'Part 2 — Register and Position Camera': 'Partie 2 \u2014 Enregistrer et positionner la cam\u00e9ra',
     'Part 3 — Calibrate and Verify': 'Partie 3 \u2014 Calibrer et v\u00e9rifier',
@@ -896,7 +894,7 @@ def build_manual():
         '- At least one DMX moving head fixture placed on the Layout tab\n'
         '- Moving head profile configured with pan/tilt range\n'
         '- Art-Net/sACN engine running (Settings -> DMX -> Start)\n'
-        '- Mover calibration completed (see Example C) for accurate aiming'
+        '- Mover aim setup completed (see Example C) for accurate aiming'
     )
 
     doc.add_heading(T('Steps'), level=3)
@@ -1012,91 +1010,56 @@ def build_manual():
         '- If beam cones don\'t appear, ensure fixtures are positioned and the timeline is baked'
     )
 
-    # ── Example C: Manual Mover Calibration ──
-    doc.add_heading(T('Example C: Mover Calibration'), level=2)
+    # ── Example C: Moving-Head Aim Setup (#784 aim model, #931) ──
+    doc.add_heading(T('Example C: Moving-Head Aim Setup'), level=2)
     doc.add_paragraph(
-        'Calibrate a moving head so the system knows exactly where its beam lands '
-        'for any pan/tilt position. This two-part process discovers the visible range '
-        'then builds a light map for inverse lookup.'
+        'Give a moving head what it needs to aim at any stage position: a Home and a '
+        'Movement Direction. No camera is needed. This replaces the camera-driven grid and '
+        'light-map calibration removed in #784; Appendix B describes the aim model.'
     )
 
     doc.add_heading(T('Prerequisites'), level=3)
     doc.add_paragraph(
-        '- Camera node positioned on Layout with camera calibration complete (Example D)\n'
-        '- Moving head fixture placed on the Layout tab\n'
-        '- Art-Net engine running\n'
-        '- Dim ambient lighting (beam must be visible to camera)\n'
-        '- Beam aimed at the floor within the camera\'s field of view'
+        '- Moving head added in Setup with a DMX profile that has pan and tilt ranges\n'
+        '- Fixture placed on the Layout tab at its real position, rotation set to the way it faces\n'
+        '- Art-Net/sACN engine running\n'
+        '- For the optional Verify step: surveyed ArUco markers on the stage (Example D)'
     )
 
-    doc.add_heading(T('Part 1 — Pan/Tilt Discovery and Grid Calibration'), level=3)
+    doc.add_heading(T('Steps'), level=3)
     doc.add_paragraph(
-        '1. Open calibration - Layout tab -> double-click a moving head -> click Calibrate.'
+        '1. Open Calibrate - Layout tab -> double-click the moving head -> Calibrate -> '
+        'Set Home and Movement Direction.'
     )
 
-    add_screenshot('example-c-calibrate-panel.png', T('Calibration panel — fixture name and options'))
+    add_screenshot('example-c-calibrate-panel.png', T('Fixture edit dialog with the Calibrate button'))
 
     doc.add_paragraph(
-        '2. Choose beam color - Select a color that contrasts with your floor:\n'
-        '   - Green on dark floors, Magenta on light floors\n\n'
-        '3. Run discovery - Click Start Calibration. The system sweeps a coarse 8x5 grid '
-        'across the full pan/tilt range. The camera watches for the beam on the floor.\n'
-        '   - Phase 1: Coarse grid scan (~40 positions)\n'
-        '   - Phase 2: Fine spiral refinement from detected position'
+        '2. Set Home - Drive the head with the 16-bit Pan and Tilt sliders until the beam '
+        'points along the fixture\'s rotation-forward, then click Confirm Home. Every aim is '
+        'measured from Home, so take care here.\n\n'
+        '3. Movement Direction - The head returns to Home, pauses 2 seconds and slews 90 degrees '
+        'in pan: did the beam start to move left or right? Then the same in tilt: down or up? '
+        'Use Show me again if you missed it, then save.\n\n'
+        '4. Verify (optional) - Calibrate -> Verify steps through the surveyed markers. Click '
+        'Aim & Lamp On for each and mark Hit, Miss or Skip by eye. Verify PASS means no misses.\n\n'
+        '5. Use it - Track actions, spatial effects, the gyro and phone remotes and '
+        'POST /api/mover/<fid>/aim all aim through Home and Movement Direction. Both are saved '
+        'with the fixture and included in project exports.'
     )
 
-    add_screenshot('example-c-discovery.png', T('Discovery in progress — coarse grid scan'))
-
+    doc.add_heading(T('When to Redo It'), level=3)
     doc.add_paragraph(
-        '4. BFS mapping - The system explores the visible region in 4 directions from the '
-        'discovered position. Collects up to 60 samples using adaptive settle times '
-        '(0.8-2.5s per move). Mapping stops at boundaries.\n\n'
-        '5. Grid build and review - The calibration summary shows:\n'
-        '   - Sample count (aim for 30+)\n'
-        '   - Pan/tilt range (normalized 0.0-1.0)\n'
-        '   - Grid density'
-    )
-
-    add_screenshot('example-c-grid-result.png', T('Grid calibration complete — sample count and range'))
-
-    doc.add_heading(T('Part 2 — Light Map (Stage to Pan/Tilt Lookup)'), level=3)
-    doc.add_paragraph(
-        '6. Build light map - Click Build Light Map. The system sweeps a 20x15 grid:\n'
-        '   - At each position: move, detect beam, convert pixel to stage mm via homography\n'
-        '   - Builds a (pan, tilt) -> (stageX, stageY, stageZ) lookup table\n'
-        '   - Typical time: 5-10 minutes for 300 samples'
-    )
-
-    add_screenshot('example-c-light-map.png', T('Light map build — systematic sweep in progress'))
-
-    doc.add_paragraph(
-        '7. Verify inverse lookup - Click Aim and enter a target stage position:\n'
-        '   - The system uses inverse-distance interpolation to find the pan/tilt\n'
-        '   - Verify the beam lands within 100-200mm of the target\n'
-        '   - Test 3-4 positions across the stage\n\n'
-        '8. Save - Calibration data is auto-saved with the fixture and included '
-        'in project exports.'
-    )
-
-    add_screenshot('example-c-aim-verify.png', T('Aim verification — beam at target position'))
-
-    doc.add_heading(T('Manual Calibration (No Camera)'), level=3)
-    doc.add_paragraph(
-        'If automated calibration isn\'t available:\n\n'
-        '1. Double-click mover -> Manual Calibrate\n'
-        '2. Define 4-6 physical markers at known stage positions\n'
-        '3. Jog beam to each marker using pan/tilt sliders, click Record\n'
-        '4. Click Compute — the system fits a 3D affine transform\n'
-        '5. The transform extrapolates beyond calibrated points\n\n'
-        'Re-calibrate when: fixture moved, venue changed, pan/tilt range updated, '
-        'or accuracy degrades.'
+        'Redo it when the fixture is moved, re-hung or re-angled (update its layout position '
+        'and rotation too), when its mounting changes, when a firmware or profile change alters '
+        'its pan/tilt ranges or direction, or when Verify reports misses.'
     )
 
     # ── Example D: Camera Calibration with ArUco Markers ──
     doc.add_heading(T('Example D: Camera Calibration with ArUco Markers'), level=2)
     doc.add_paragraph(
         'Calibrate a camera so pixel coordinates map to real stage positions. '
-        'This is a prerequisite for beam detection, person tracking, and mover calibration.'
+        'This is a prerequisite for beam detection, person tracking, and the marker targets used by mover Verify.'
     )
 
     doc.add_heading(T('Prerequisites'), level=3)

@@ -43,8 +43,8 @@ products:
 
 features:
   - id: mover_cal_auto
-    label: "Camera-assisted mover calibration"
-    slyled: "Yes — fully automatic (battleship search + flash confirm + parametric fit)"
+    label: "Moving-head aim setup"
+    slyled: "Two operator steps per head (Home + pan/tilt direction); no camera needed"
     grandma3: "Manual (3-point per fixture)"
     chamsys_magicq: "Manual (4 stage-corner palettes)"
     follow_me: "Manual + per-fixture aim"

@@ -173,21 +173,21 @@ Click **Save**. The object appears as a labeled rectangle on the canvas.
 
 ---
 
-### Step 9 — Run Mover Calibration
+### Step 9 — Set Up Mover Aim
 
-Before the moving heads can accurately track positions, calibrate each one. This step requires the camera nodes to be positioned on the layout (Step 7) and the DMX engine running (Step 3b).
+Before the moving heads can aim at stage positions, give each one a Home and a Movement Direction. No camera is needed for this step; the DMX engine must be running (Step 3b).
 
 In the **Layout** tab, double-click `MH1 SL`. Click **Calibrate**.
 
 ![Calibration buttons in fixture edit dialog](screenshots/walkthrough/07-calibrate-buttons.png)
-![Calibration wizard UI](screenshots/walkthrough/07-calibrate-ui.png)
 
-- Select **Green** as the beam color (good contrast on dark floors)
-- Click **Start Calibration**
-- The wizard runs automatically through eight phases: warmup → discovery → blink-confirm → mapping/convergence → grid build → verification sweep → model fit → held-out parametric gate → save
+- Choose **Set Home and Movement Direction**
+- Drive the beam with the **Pan** and **Tilt** sliders until it points the way the fixture faces on the layout, then click **Confirm Home**
+- Answer the two direction questions: which way the beam started to move on the 90° pan slew (left or right) and on the tilt slew (down or up), then save
+- Optional: **Calibrate → Verify** aims the head at each surveyed ArUco marker so you can mark Hit or Miss
 - Repeat for `MH2 SR`
 
-Calibration typically takes 2–4 minutes per head. For the complete phase-by-phase reference — what each phase does, how long it should take, what fallbacks exist, and what to check when a phase stalls — see [Appendix B — Moving-Head Calibration Pipeline](#appendix-b--moving-head-calibration-pipeline-draft).
+This takes a minute or two per head. For what each step does and how the aim model works, see [Appendix B — Moving-Head Aim Setup](#appendix-b).
 
 ---
 

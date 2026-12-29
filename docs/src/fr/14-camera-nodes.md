@@ -3,7 +3,7 @@
 Les nœuds caméra sont des ordinateurs monocartes Orange Pi ou
 Raspberry Pi équipés de **caméras USB**. Ils fournissent des
 captures d'image en direct et de la détection d'objets par IA pour
-la préparation du plateau, l'étalonnage des projecteurs motorisés
+la préparation du plateau, les marqueurs cibles de la vérification des projecteurs motorisés
 et le suivi de personnes en direct via le préréglage Spotlight
 Follow Person.
 
@@ -105,29 +105,11 @@ Par défaut, seule **Person** est sélectionnée. Ajouter d'autres classes n'a a
 
 ### Étalonnage des projecteurs motorisés
 
-L'assistant d'étalonnage de projecteur motorisé construit une grille d'interpolation qui associe chaque position du plateau aux angles pan/tilt exacts requis pour un projecteur motorisé DMX. Un nœud caméra positionné est requis.
+Les projecteurs motorisés n'ont plus besoin de caméra pour être visés. Chaque projecteur reçoit une **Home** et un **sens de mouvement** via **Calibrate** dans sa fenêtre d'édition, et l'orchestrateur calcule pan/tilt à partir de ces données et de la position et rotation de l'appareil sur le plan. Voir [Annexe B — Réglage de visée des projecteurs motorisés](#appendix-b).
 
-**Prérequis :**
-- Au moins un nœud caméra positionné dans l'onglet Layout
-- Moteur Art-Net en cours d'exécution (`POST /api/dmx/start`)
-- Appareil projecteur motorisé placé sur la disposition avec son profil configuré
-
-**Démarrer l'étalonnage :**
-1. Allez dans l'onglet **Layout** et double-cliquez sur un appareil projecteur motorisé DMX
-2. Cliquez sur le bouton **Calibrate** dans la boîte de dialogue d'édition d'appareil
-3. Choisissez une couleur de faisceau — les options sont vert, magenta, rouge, bleu (choisissez-en une qui contraste avec votre plateau)
-4. Cliquez sur **Start Calibration** — l'assistant prend le relais automatiquement
-
-**Ce qui se passe automatiquement :**
-1. **Découverte** — le projecteur balaie une grille pan/tilt grossière ; la caméra détecte où le faisceau atterrit sur le sol du plateau
-2. **Cartographier la région visible** — la plage pan/tilt qui maintient le faisceau dans le champ de vision de la caméra est identifiée
-3. **Construire la grille d'interpolation** — le projecteur échantillonne systématiquement des points à travers la région visible ; à chaque point, la caméra enregistre les coordonnées exactes du plateau
-
-**Progression :** un panneau de progression en temps réel affiche la phase en cours, le pourcentage complet et une vignette en direct depuis la caméra.
-
-**Résultat :** la grille d'interpolation est enregistrée avec l'appareil et utilisée automatiquement par l'action Track et toutes les actions Pan/Tilt Move pour convertir les coordonnées de l'espace scène en valeurs pan/tilt matérielles.
-
-> **Astuce :** lancez l'étalonnage dans un éclairage ambiant tamisé afin que le faisceau soit clairement visible par la caméra. Utilisez l'option **Beam Color** qui donne le plus haut contraste sur la surface de votre sol.
+Les caméras restent utiles de deux façons :
+- Les **marqueurs ArUco relevés** (annexe A) servent de cibles à **Calibrate → Verify**, qui vise chaque marqueur pour que vous confirmiez à l'œil.
+- Le **suivi** (ci-dessus) fournit à l'action Track des sujets en mouvement à viser.
 
 ### Test d'orientation d'appareil
 

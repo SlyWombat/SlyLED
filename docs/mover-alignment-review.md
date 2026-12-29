@@ -1,5 +1,7 @@
 # Moving-Head Alignment Review Plan
 
+> **Historical record — superseded by #784 (banner added 2026-12-28, #931).** This document predates #784, which deleted `mover_calibrator.py`, `parametric_mover.py` (`ParametricFixtureModel`), `coverage_math.py`, `structured_light.py` and `sphere_model.py`. Moving-head IK now lives in the `desktop/shared/aim/` package plus `mover_control.py`. Module names, line numbers and plans below are kept as originally written.
+
 **Status:** Draft (§1–§7 + §0 architectural bet). §8 onward is to be filled
 in as questions are answered. **No code changes during the review phase.**
 **Date:** 2026-04-23
