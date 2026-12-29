@@ -63,15 +63,6 @@ function renderFixturesSidebar(){
 }
 function _isFixturePlaced(f){return f.positioned||f._placed;}
 
-function autoCreateFixtures(){
-  ra('POST','/api/migrate/layout',{},function(r){
-    if(r&&r.ok){
-      document.getElementById('hs').textContent='Created '+r.created+' fixtures from children';
-      loadFixtures();
-    }
-  });
-}
-
 function editFixture(id){
   // #788 — defensive rehydrate: if `_fixtures` is empty (early click,
   // tab-switch race, or a sibling tab clobbered the cache) re-fetch the

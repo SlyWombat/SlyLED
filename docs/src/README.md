@@ -37,8 +37,16 @@ mermaid prerequisites, and the deploy path.
 - `docs/USER_MANUAL.md` — assembled from `docs/src/en/*.md`
 - `docs/USER_MANUAL_fr.md` — assembled from `docs/src/fr/*.md`
 - `docs/USER_MANUAL.{pdf,docx}`, `docs/USER_MANUAL_fr.{pdf,docx}`
-- `docs/help/*.html` — per-section fragments served by `/api/help`
 - `website/` — Astro Starlight site (#669) pulling from these sources
+
+## Hand-maintained (not derived — edit in place)
+
+- `docs/help/*.html` — the in-app help pages. **Nothing generates these**:
+  `tools/docs/build.py` writes its per-section help to
+  `docs/build/<lang>/help/`, not here. They are source files —
+  `desktop/windows/build.py` bundles the directory into the installer and
+  the orchestrator serves it at `/help` and `/api/help/<section>`. Deleting
+  them loses hand-written content; there is no rebuild.
 
 ## Why split
 

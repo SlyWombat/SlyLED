@@ -202,16 +202,9 @@ def run_build(build_type='quick'):
         )
     elif build_type == 'exe':
         bat_path = os.path.join(PROJECT_ROOT, 'desktop', 'windows', 'build.bat')
-        py_path = os.path.join(PROJECT_ROOT, 'build.py')
-        if os.path.exists(py_path):
-            return subprocess.Popen(
-                ['python', py_path],
-                cwd=PROJECT_ROOT,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-            )
-        elif os.path.exists(bat_path):
+        # build.bat owns the venv + PyInstaller environment that
+        # desktop/windows/build.py needs, so it is the only entry point.
+        if os.path.exists(bat_path):
             return subprocess.Popen(
                 ['cmd', '/c', bat_path],
                 cwd=PROJECT_ROOT,

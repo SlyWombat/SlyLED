@@ -1648,7 +1648,9 @@ def run():
         ok('SPA has 3D aim mode', 'startAimMode' in spa)
         ok('SPA has move/rotate toggle', '_layToolToggle' in spa)
         ok('SPA has track reorder', 'tlMoveTrack' in spa)
-        ok('SPA has mover cal wizard', '_moverCalGo' in spa)
+        # #927 — the #502 camera-driven wizard drove routes #784 deleted;
+        # it had no entry point and was removed.
+        ok('SPA dead mover cal wizard removed', 'function _moverCalGo(' not in spa)
         ok('SPA has emitter editor', '_peRenderEmitters' in spa)
         ok('SPA has add emitter', '_peAddEmitter' in spa)
         ok('SPA has Save Capabilities button', 'Save Capabilities' in spa)

@@ -74,14 +74,17 @@ CAMERA_FILES = [
     'firmware/orangepi/depth_estimator.py',
     'desktop/shared/cv_engine.py',
     'desktop/shared/stereo_engine.py',
-    'desktop/shared/structured_light.py',
     'desktop/shared/surface_analyzer.py',
     'desktop/shared/space_mapper.py',
 ]
 
 CALIBRATION_DESIGN_FILES = [
     'docs/mover-calibration-v2.md',
-    'desktop/shared/mover_calibrator.py',
+    'desktop/shared/aim/sphere.py',
+    'desktop/shared/aim/stage_frame.py',
+    'desktop/shared/aim/profile_mechanics.py',
+    'desktop/shared/mover_control.py',
+    'desktop/shared/camera_math.py',
     'desktop/shared/dmx_profiles.py',
     'desktop/shared/surface_analyzer.py',
     'desktop/shared/space_mapper.py',
@@ -97,7 +100,12 @@ SERVER_FILES = [
     'desktop/shared/dmx_universe.py',
     'desktop/shared/dmx_profiles.py',
     'desktop/shared/ofl_importer.py',
-    'desktop/shared/mover_calibrator.py',
+    'desktop/shared/aim/sphere.py',
+    'desktop/shared/aim/stage_frame.py',
+    'desktop/shared/aim/profile_mechanics.py',
+    'desktop/shared/aim/park.py',
+    'desktop/shared/aim/routes.py',
+    'desktop/shared/camera_math.py',
     'desktop/shared/mover_control.py',
     'desktop/shared/wled_bridge.py',
     'desktop/shared/community_client.py',
@@ -182,7 +190,7 @@ You are reviewing a **design document** for a moving head calibration system \
 replacing a linear affine fit with a parametric kinematic model calibrated via \
 Levenberg-Marquardt, with both camera-assisted and manual workflows.
 
-The current implementation file is also included so you can assess feasibility \
+The current implementation files (the aim/ package) are also included so you can assess feasibility \
 against the existing codebase.
 
 Please review the design for:
@@ -197,7 +205,8 @@ that are wrong or misleading? Are there competitors or approaches that were miss
 
 3. **Architecture and feasibility** — Is the migration plan from v1 to v2 safe? \
 Are there race conditions, data loss risks, or backward compatibility issues? \
-Can the existing codebase (mover_calibrator.py) support this design without a rewrite?
+Can the existing codebase (the desktop/shared/aim/ package, mover_control.py, \
+camera_math.py) support this design without a rewrite?
 
 4. **Calibration workflow** — Is the camera-assisted workflow realistic? Are the \
 settle times, beam detection thresholds, and convergence criteria appropriate for \
@@ -257,6 +266,7 @@ def load_files(paths, use_git=False):
     so the review targets committed GitHub code rather than the working tree.
     """
     blocks = []
+    missing = []
     for p in paths:
         content = None
         if use_git:
@@ -268,12 +278,12 @@ def load_files(paths, use_git=False):
                 content = result.stdout
                 source_label = GIT_REF
             else:
-                print(f"  [skip] {p} — not in {GIT_REF}")
+                missing.append(p)
                 continue
         else:
             full = os.path.join(ROOT, p)
             if not os.path.exists(full):
-                print(f"  [skip] {p} — not found")
+                missing.append(p)
                 continue
             try:
                 with open(full, 'r', encoding='utf-8', errors='replace') as f:
@@ -286,6 +296,12 @@ def load_files(paths, use_git=False):
         block = f"### {p}\n```\n{content}\n```\n"
         blocks.append((p, block))
         print(f"  [+] {p} ({len(content):,} chars) [{source_label}]")
+    if missing:
+        # #928 — a roster path that drifted out from under this loop used to
+        # be a quiet [skip]; the review then ran on an incomplete file set.
+        where = GIT_REF if use_git else 'the working tree'
+        sys.exit(f"gemini_review: {len(missing)} file(s) not found in {where}: "
+                 f"{missing} — fix the roster (or the path) and re-run.")
     return blocks
 
 

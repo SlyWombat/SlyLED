@@ -198,17 +198,11 @@ try:
         if r.status_code == 200:
             obj_ids.append(r.json().get('id'))
 
-    # 1 calibrated mover — write directly via internal state since
-    # the SMART/legacy cal flows are interactive. The .slyshow round-trip
-    # is the only thing under test, so any well-formed entry works.
-    # We do this by POSTing a stub via /api/calibration/mover/<fid>/start
-    # is overkill; simpler is to inject through /api/project/import
-    # of a partial bundle. But we want THIS bundle to be the export, so
-    # we drop in via /api/_internal? No such API — fall back to a small
-    # script POST that writes _mover_cal directly via a debug shim.
-    # Pragmatic: skip the mover-cal field; the test still validates
-    # _mover_cal isn't *introduced* spuriously and the non-cal pieces
-    # do round-trip. We surface this in the summary.
+    # No calibrated mover is seeded: there is no API that writes a
+    # `_mover_cal` entry (the SMART/legacy cal routes went in #784), so
+    # the round-trip checks that `_mover_cal` isn't *introduced*
+    # spuriously and that the non-cal pieces survive. Surfaced in the
+    # summary.
 
     # ── Phase 2: Export to a file on disk ────────────────────────────
     print('\n=== Phase 2: Export to disk ===')
