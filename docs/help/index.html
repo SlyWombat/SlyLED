@@ -475,9 +475,9 @@
 
 <hr>
 
-<h3 id="wt-step9">Step 9 — Run Mover Calibration</h3>
+<h3 id="wt-step9">Step 9 — Set Up Mover Aim</h3>
 
-<p>Before moving heads can accurately aim, calibrate each one. Requires: camera nodes positioned (Step 7) + DMX engine running (Step 3b).</p>
+<p>Before moving heads can aim at stage positions, give each one a Home and a Movement Direction. No camera is needed; the DMX engine must be running (Step 3b).</p>
 
 <p>In the <strong>Layout</strong> tab, double-click <code>MH1 SL</code>, then click <strong>Calibrate</strong>.</p>
 
@@ -486,16 +486,13 @@
     <img src="images/07-calibrate-buttons.png" alt="Calibrate button in fixture edit dialog">
     <figcaption>Calibrate button in the fixture edit dialog.</figcaption>
   </figure>
-  <figure class="screenshot">
-    <img src="images/07-calibrate-ui.png" alt="Calibration wizard UI">
-    <figcaption>Calibration wizard — choose beam color and start.</figcaption>
-  </figure>
 </div>
 
 <ol>
-  <li>Select <strong>Green</strong> as the beam color (good contrast on dark floors)</li>
-  <li>Click <strong>Start Calibration</strong></li>
-  <li>The wizard runs: coarse scan → BFS mapping → grid build (3-5 min per head)</li>
+  <li>Choose <strong>Set Home and Movement Direction</strong></li>
+  <li>Drive the beam with the <strong>Pan</strong> and <strong>Tilt</strong> sliders until it points the way the fixture faces on the layout, then click <strong>Confirm Home</strong></li>
+  <li>Answer the two direction questions (90° pan slew: left or right? tilt slew: down or up?) and save</li>
+  <li>Optional: <strong>Calibrate → Verify</strong> aims at each surveyed ArUco marker so you can mark Hit or Miss</li>
   <li>Repeat for <code>MH2 SR</code></li>
 </ol>
 
@@ -809,12 +806,7 @@
 <p>Click <strong>Detect Objects</strong> to run YOLOv8n AI detection on the current camera frame. Results show bounding boxes with labels and confidence percentages.</p>
 
 <h3>Mover Calibration</h3>
-<p>The calibration wizard builds an interpolation grid mapping every stage position to exact pan/tilt angles. Requires a positioned camera node and the DMX engine running.</p>
-<ol>
-  <li>Layout tab → double-click a DMX moving head → click <strong>Calibrate</strong></li>
-  <li>Choose beam color (Green for dark floors, Magenta for light floors)</li>
-  <li>Click <strong>Start Calibration</strong> — the wizard runs automatically (3-5 min)</li>
-</ol>
+<p>Moving heads no longer need a camera to be aimed. Each head gets a <strong>Home</strong> and a <strong>Movement Direction</strong> from <strong>Calibrate</strong> in its edit dialog (Layout tab), and the orchestrator computes pan/tilt from those plus the fixture's layout position and rotation. Cameras still provide the surveyed ArUco markers that <strong>Calibrate → Verify</strong> aims at, and the person tracking that the Track action follows.</p>
 
 <h3>Tracking Configuration</h3>
 <p>Each camera fixture has per-camera tracking settings accessible from its edit dialog:</p>
