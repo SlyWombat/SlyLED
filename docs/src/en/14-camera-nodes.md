@@ -2,7 +2,7 @@
 
 Camera nodes are Orange Pi or Raspberry Pi single-board computers
 with **USB cameras**. They provide live snapshots and AI-powered
-object detection for stage setup, mover calibration, and live person
+object detection for stage setup, the marker targets used by mover Verify, and live person
 tracking via the Spotlight Follow Person preset.
 
 The current production camera firmware is **v1.6.3** (paired with
@@ -101,29 +101,11 @@ By default only **Person** is selected. Adding more classes has zero performance
 
 ### Mover Calibration
 
-The mover calibration wizard builds an interpolation grid that maps every stage position to the exact pan/tilt angles required for a DMX moving head. A positioned camera node is required.
+Moving heads no longer need a camera to be aimed. Each head gets a **Home** and a **Movement Direction** from **Calibrate** in its edit dialog, and the orchestrator computes pan/tilt from those plus the fixture's layout position and rotation. See [Appendix B — Moving-Head Aim Setup](#appendix-b).
 
-**Prerequisites:**
-- At least one camera node positioned on the Layout tab
-- Art-Net engine running (`POST /api/dmx/start`)
-- Moving head fixture placed on the layout with its profile configured
-
-**Starting calibration:**
-1. Go to the **Layout** tab and double-click a DMX moving head fixture
-2. Click the **Calibrate** button in the fixture edit dialog
-3. Choose a beam color — options are Green, Magenta, Red, Blue (pick one that contrasts with your stage)
-4. Click **Start Calibration** — the wizard takes over automatically
-
-**What happens automatically:**
-1. **Discover** — the head sweeps through a coarse pan/tilt grid; the camera detects where the beam lands on the stage floor
-2. **Map visible region** — the pan/tilt range that keeps the beam within the camera's field of view is identified
-3. **Build interpolation grid** — the head systematically samples points across the visible region; at each point the camera records the exact stage coordinates
-
-**Progress:** A real-time progress panel shows the current phase, percentage complete, and a live thumbnail from the camera.
-
-**Result:** The interpolation grid is saved to the fixture and used automatically by the Track action and any Pan/Tilt Move actions to convert stage-space coordinates into hardware pan/tilt values.
-
-> **Tip:** Run calibration in dim ambient lighting so the beam is clearly visible to the camera. Use the **Beam Color** option that gives the highest contrast against your floor surface.
+Cameras still help in two ways:
+- **Surveyed ArUco markers** (Appendix A) are the targets for **Calibrate → Verify**, which aims the head at each marker so you can confirm it by eye.
+- **Tracking** (above) gives the Track action moving subjects to aim at.
 
 ### Fixture Orientation Test
 

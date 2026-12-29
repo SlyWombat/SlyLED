@@ -173,21 +173,21 @@ Cliquez sur **Enregistrer**. L'objet apparaît comme un rectangle étiqueté sur
 
 ---
 
-### Étape 9 — Lancer l'étalonnage des projecteurs motorisés
+### Étape 9 — Régler la visée des projecteurs motorisés
 
-Avant que les projecteurs motorisés puissent suivre des positions avec précision, étalonnez chacun. Cette étape exige que les nœuds caméra soient positionnés dans la disposition (étape 7) et que le moteur DMX soit en marche (étape 3b).
+Avant que les projecteurs motorisés puissent viser des positions sur scène, donnez à chacun une Home et un sens de mouvement. Cette étape ne nécessite pas de caméra ; le moteur DMX doit être en marche (étape 3b).
 
 Dans l'onglet **Layout**, double-cliquez sur `MH1 SL`. Cliquez sur **Calibrate**.
 
 ![Boutons d'étalonnage dans la boîte de dialogue d'édition d'appareil](screenshots/walkthrough/07-calibrate-buttons.png)
-![Interface de l'assistant d'étalonnage](screenshots/walkthrough/07-calibrate-ui.png)
 
-- Sélectionnez **Green** comme couleur de faisceau (bon contraste sur les sols sombres)
-- Cliquez sur **Start Calibration**
-- L'assistant s'exécute automatiquement à travers huit phases : warmup → découverte → blink-confirm → cartographie/convergence → construction de grille → balayage de vérification → ajustement du modèle → porte paramétrique tenue de côté → sauvegarde
+- Choisissez **Set Home and Movement Direction**
+- Avec les curseurs **Pan** et **Tilt**, amenez le faisceau dans la direction vers laquelle l'appareil est orienté sur le plan, puis cliquez sur **Confirm Home**
+- Répondez aux deux questions de sens : dans quelle direction le faisceau a commencé à bouger lors du balayage pan de 90° (gauche ou droite), puis lors du balayage tilt (bas ou haut), et enregistrez
+- Facultatif : **Calibrate → Verify** vise chaque marqueur ArUco relevé pour que vous indiquiez Hit ou Miss
 - Répétez pour `MH2 SR`
 
-L'étalonnage prend typiquement de 2 à 4 minutes par projecteur. Pour la référence phase par phase complète — ce que fait chaque phase, combien de temps elle devrait prendre, quels replis existent et quoi vérifier quand une phase cale — voir [Annexe B — Pipeline d'étalonnage de projecteur motorisé](#appendix-b--moving-head-calibration-pipeline-draft).
+Comptez une à deux minutes par projecteur. Pour le détail de chaque étape et du modèle de visée, voir [Annexe B — Réglage de visée des projecteurs motorisés](#appendix-b).
 
 ---
 

@@ -1,6 +1,6 @@
 ## Annexe A — Pipeline d'étalonnage de caméra (EBAUCHE)
 
-> ⚠ **EBAUCHE — suppose que tout le travail en vol est fusionné.** Cette annexe décrit le pipeline d'étalonnage caméra en supposant que les issues #610, #651–#661 et #357 sont entièrement implémentées. Certaines fonctionnalités documentées ci-dessous sont **partiellement fusionnées** aujourd'hui (notamment l'étalonnage intrinsèque complet de chaque caméra, l'intégration de la référence obscure dans le pipeline des projecteurs motorisés par #651 et le filtre polygonal de vue sol par #659). Voir `docs/DOCS_MAINTENANCE.md` pour le statut de fusion actuel et les critères de retrait de cette bannière. Issue #662.
+> ⚠ **EBAUCHE — suppose que tout le travail en vol est fusionné.** Cette annexe décrit le pipeline d'étalonnage caméra en supposant que les issues #610, #651–#661 et #357 sont entièrement implémentées. Certaines fonctionnalités documentées ci-dessous sont **partiellement fusionnées** aujourd'hui (notamment l'étalonnage intrinsèque complet de chaque caméra et le filtre polygonal de vue sol par #659). Voir `docs/DOCS_MAINTENANCE.md` pour le statut de fusion actuel et les critères de retrait de cette bannière. Issue #662.
 
 L'étalonnage caméra s'exécute comme une configuration unique par nœud caméra et doit être répété chaque fois qu'une caméra est physiquement déplacée ou réorientée. Il produit, par caméra : une matrice [intrinsèque](#glossary) **K** (distance focale + point principal + distorsion), une pose [extrinsèque](#glossary) (position + rotation dans l'espace scène) et — pour les scènes qui exécuteront des scans de nuage de points — un ajustement d'ancre de profondeur qui corrige la profondeur monoculaire vers la métrique de la scène.
 
@@ -180,13 +180,13 @@ Une image de référence obscure est une capture prise avec tous les faisceaux d
 
 **Timing attendu** — ~100 ms par caméra (capture d'image V4L2).
 
-**Quand cela s'exécute** — automatiquement au début de chaque exécution d'étalonnage de projecteur motorisé (voir annexe B §B.3). Peut aussi être déclenché manuellement avant d'exécuter des appels beam-detect.
+**Quand cela s'exécute** — à la demande, avant des appels beam-detect (par exemple depuis `tools/beam_detect_harness.py`). Le réglage de visée des projecteurs motorisés (annexe B) n'utilise plus la caméra.
 
 **Repli** — si le module de détection de faisceau n'est pas disponible sur le nœud, le point de terminaison renvoie 503 et l'appelant continue sans soustraction de référence obscure. La détection de faisceau fonctionne toujours mais est plus sensible à la lumière ambiante.
 
 ### A.6 Nuage de points + fusion multi-caméra
 
-La génération de nuage de points produit une représentation 3D de la scène à partir de la profondeur monoculaire et de la pose caméra. Elle est optionnelle — nécessaire uniquement pour les fonctionnalités qui raisonnent sur les surfaces de la scène (filtrage des cibles d'étalonnage de projecteur motorisé, suivi, effets spatiaux sur une géométrie arbitraire).
+La génération de nuage de points produit une représentation 3D de la scène à partir de la profondeur monoculaire et de la pose caméra. Elle est optionnelle — nécessaire uniquement pour les fonctionnalités qui raisonnent sur les surfaces de la scène (suivi, effets spatiaux sur une géométrie arbitraire).
 
 **Point de terminaison côté caméra** — `POST /point-cloud` avec `{cam, maxPoints, maxDepthMm}`. Renvoie `{points: [[x,y,z,r,g,b], ...], pointCount, inferenceMs, calibrated, fovDeg}`.
 
@@ -214,7 +214,7 @@ La caméra sélectionne par défaut le modèle métrique ; le modèle de dispari
 
 ### A.7 Analyse de surface (RANSAC)
 
-Une fois un nuage de points fusionné disponible, `desktop/shared/surface_analyzer.py` extrait les surfaces structurelles afin que l'orchestrateur puisse raisonner dessus (sélection de cible tenant compte des obstacles, intersection faisceau-surface pour l'étalonnage de projecteur motorisé).
+Une fois un nuage de points fusionné disponible, `desktop/shared/surface_analyzer.py` extrait les surfaces structurelles afin que l'orchestrateur puisse raisonner dessus (murs, sol et obstacles, et intersection faisceau-surface).
 
 | Surface | Algorithme | Temps d'exécution attendu | Mode d'échec |
 |---------|------------|---------------------------|--------------|
@@ -222,11 +222,11 @@ Une fois un nuage de points fusionné disponible, `desktop/shared/surface_analyz
 | Murs | RANSAC sur les points non sol, ajustement de plan vertical à 2 points, ≥50 inliers ou ≥5 %, max 4 murs | 500 ms–2 s total | Silencieux ; moins de murs rapportés |
 | Obstacles | Grille XY 300 mm + flood-fill, taille de cluster ≥20 points, classé `pillar` si haut+mince sinon `obstacle` | 100–500 ms | Silencieux ; clusters épars rejetés |
 
-**Intersection par lancer de rayon** — `beam_surface_check()` répond « quelle surface un rayon de faisceau frappe-t-il en premier ? ». Utilisé par l'étalonnage de projecteur motorisé pour interpréter les pixels de faisceau détectés comme des points scène lorsque le faisceau atterrit sur un mur ou un pilier plutôt que sur le sol (voir #585/#260). Temps d'exécution typique 10–50 ms.
+**Intersection par lancer de rayon** — `beam_surface_check()` répond « quelle surface un rayon de faisceau frappe-t-il en premier ? ». Elle convertit un pixel de faisceau détecté en point scène lorsque le faisceau atterrit sur un mur ou un pilier plutôt que sur le sol (voir #585/#260). La chaîne d'étalonnage des projecteurs motorisés qui l'appelait a été supprimée par #784. Temps d'exécution typique 10–50 ms.
 
-### A.8 Détection de faisceau (interface utilisée par l'étalonnage de projecteur motorisé)
+### A.8 Détection de faisceau
 
-La détection de faisceau est documentée ici parce qu'elle est *la manière dont le pipeline caméra alimente l'étalonnage des projecteurs motorisés* (annexe B). Les points de terminaison vivent sur le nœud caméra.
+La détection de faisceau repère la tache d'un faisceau allumé dans une image caméra. Le réglage de visée des projecteurs motorisés (annexe B) n'en dépend plus ; elle reste disponible pour le diagnostic et des outils comme `tools/beam_detect_harness.py`. Les points de terminaison vivent sur le nœud caméra.
 
 | Méthode | Chemin | Objet | Temps d'exécution typique |
 |---------|--------|-------|---------------------------|

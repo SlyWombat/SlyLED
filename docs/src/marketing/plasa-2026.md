@@ -7,6 +7,12 @@ award_link: https://www.plasashow.com/awards
 
 # SlyLED — PLASA Innovation Award 2026 (draft submission)
 
+> **Note (2026-12-28, #931):** item 1 below describes the camera-driven
+> mover-calibration pipeline, which #784 removed. Moving heads are now
+> set up with a saved Home and a confirmed pan/tilt direction (user
+> manual Appendix B), and the camera's role is performer tracking.
+> Revise this narrative before reusing it.
+
 > **This is the source of the PLASA submission narrative.** Judging
 > criteria come from PLASA's call for entries; this draft maps each
 > criterion to specific engineering work already on `main`. Update

@@ -14,11 +14,11 @@ in the browser-based 3D stage editor to the byte on the DMX wire.
 
 Its central technical claim is that a $30 USB webcam can replace the
 $15k–$60k beacon, wand, and trackball systems the lighting industry
-has treated as the minimum bar for moving-head calibration. SlyLED's
-four-tier calibration ladder — coarse discovery, battleship grid,
-blink-confirm, ArUco-marker verify — turns camera auto-cal into a
-single button the operator presses. The same camera pipeline powers
-runtime person tracking via YOLOv8n and 3D scene understanding via
+has treated as the minimum bar for moving-head tracking. Each moving
+head is set up in two operator steps — save a Home pose and confirm
+which way pan and tilt move — after which an analytical aim model can
+point it at any stage position. The camera pipeline powers runtime
+person tracking via YOLOv8n and 3D scene understanding via
 Depth-Anything-V2.
 
 Every AI surface runs on the operator's own machine. Local-first
@@ -64,15 +64,14 @@ purchase compensates with operator hours.
 ## What SlyLED does differently
 
 SlyLED replaces the dedicated tracking hardware with a US$30 USB
-webcam and the operator's existing PC. The calibration flow runs four
-tiers in order: a coarse "battleship" grid discovers the beam
-location, a blink-confirm pass rejects false positives from reflective
-surfaces, a fine grid refines the model, and a held-out verify stage
-scores the fit against ArUco markers surveyed in stage coordinates.
-When the ladder completes, the orchestrator has a `ParametricFixtureModel`
-it can invert for any target position in the stage volume.
+webcam and the operator's existing PC. Each moving head is set up
+once: the operator saves a Home pose and confirms which way pan and
+tilt move, and the orchestrator's aim model (`desktop/shared/aim/`)
+can then point the head at any position in the stage volume. A
+Verify pass aims each head at ArUco markers surveyed in stage
+coordinates for a quick visual check.
 
-The same camera pipeline also does runtime person tracking (YOLOv8n
+The camera pipeline does runtime person tracking (YOLOv8n
 via ONNX Runtime) and 3D scene understanding (Depth-Anything-V2). The
 orchestrator reconciles multiple cameras into one stage coordinate
 system via ArUco marker homographies, so a four-camera install yields

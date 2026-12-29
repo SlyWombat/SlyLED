@@ -69,50 +69,6 @@
     long: null
   see_also:
   - §10 Baking & Playback.
-- term: battleship search
-  acronym: false
-  en:
-    short: null
-    long: Calibration-discovery strategy that probes a coarse grid across the full
-      pan/tilt range before refining — faster than a dense scan when the beam's reachable
-      region is small.
-  fr:
-    short: null
-    long: Stratégie de découverte lors de l'étalonnage qui sonde une grille grossière
-      sur toute la plage pan/tilt avant de raffiner — plus rapide qu'un balayage dense
-      quand la région atteignable du faisceau est petite.
-  see_also:
-  - Appendix B §B.3 Discovery.
-- term: BFS
-  acronym: true
-  en:
-    short: Breadth-First Search
-    long: Graph-traversal algorithm that explores outward from a seed point one ring
-      at a time. Used in mover calibration to map the visible-region boundary from
-      a first detected beam position.
-  fr:
-    short: Breadth-First Search
-    long: Algorithme de parcours de graphe qui explore vers l'extérieur depuis un
-      point de départ, un anneau à la fois. Utilisé dans l'étalonnage de projecteur
-      motorisé pour cartographier la frontière de la région visible à partir d'une
-      première position de faisceau détectée.
-  see_also:
-  - Appendix B §B.3 Mapping.
-- term: blink-confirm
-  acronym: false
-  en:
-    short: null
-    long: 'Reflection-rejection check: after detecting a candidate beam pixel, nudge
-      pan and tilt slightly and verify the detected pixel actually moves. A reflection
-      stays put; a real beam moves.'
-  fr:
-    short: null
-    long: 'Contrôle de rejet des reflets : après détection d''un pixel candidat de
-      faisceau, nudger légèrement pan et tilt et vérifier que le pixel détecté bouge
-      réellement. Un reflet reste en place ; un vrai faisceau bouge.'
-  see_also:
-  - Appendix B §B.3
-  - 'issue #658.'
 - term: CLI
   acronym: true
   en:
@@ -263,15 +219,15 @@
   acronym: true
   en:
     short: Degrees of Freedom
-    long: Independent axes a system can move along. SlyLED's parametric mover model
-      has 6 DOF (yaw, pitch, roll, pan offset, tilt offset, plus scale).
+    long: Independent axes a system can move along. A moving head has two (pan and
+      tilt); a fixture's pose in stage space has six (x, y, z and three rotations).
   fr:
     short: Degrees of Freedom
-    long: Axes indépendants selon lesquels un système peut se déplacer. Le modèle
-      paramétrique de projecteur motorisé de SlyLED a 6 DOF (yaw, pitch, roll, décalage
-      pan, décalage tilt, plus échelle).
+    long: Axes indépendants selon lesquels un système peut se déplacer. Un projecteur
+      motorisé en a deux (pan et tilt) ; la pose d'un appareil dans l'espace scène
+      en a six (x, y, z et trois rotations).
   see_also:
-  - Appendix B §B.3 Model fit.
+  - Appendix B §B.2.
 - term: EEPROM
   acronym: true
   en:
@@ -394,6 +350,19 @@
       données LED sur l'ESP32.
   see_also:
   - §4 Fixture Setup (ESP32 only).
+- term: Home
+  acronym: false
+  en:
+    short: null
+    long: The saved DMX pan/tilt pose at which a moving head's beam points along its
+      layout rotation. Every aim is computed from it, together with the Movement Direction.
+  fr:
+    short: null
+    long: Pose DMX pan/tilt enregistrée à laquelle le faisceau d'un projecteur motorisé
+      suit sa rotation sur le plan. Toute visée est calculée à partir d'elle et du
+      sens de mouvement.
+  see_also:
+  - Appendix B §B.3.
 - term: homography
   acronym: false
   en:
@@ -470,14 +439,14 @@
   en:
     short: Inverse Kinematics
     long: Given a target point, compute the pan/tilt values that aim the beam there.
-      The parametric mover model provides IK once calibration completes.
+      SlyLED's IK is the slope-from-home aim model in `desktop/shared/aim/`.
   fr:
     short: Inverse Kinematics
     long: Étant donné un point cible, calculer les valeurs pan/tilt qui y visent le
-      faisceau. Le modèle paramétrique de projecteur motorisé fournit l'IK une fois
-      l'étalonnage terminé.
+      faisceau. L'IK de SlyLED est le modèle de visée « pente depuis la Home » de
+      `desktop/shared/aim/`.
   see_also:
-  - Appendix B §B.3 Model fit.
+  - Appendix B §B.6.
 - term: intrinsic
   acronym: false
   en:
@@ -529,13 +498,13 @@
   en:
     short: null
     long: Mathematical model that describes how a fixture's motors translate pan/tilt
-      DMX values into an aim direction in stage space. SlyLED fits a 6-DOF kinematic
-      model per calibrated moving head.
+      DMX values into an aim direction in stage space. SlyLED uses a slope-from-home
+      model anchored at each head's Home and Movement Direction.
   fr:
     short: null
     long: null
   see_also:
-  - Appendix B §B.3.
+  - Appendix B §B.6.
 - term: LAN
   acronym: true
   en:
@@ -557,18 +526,6 @@
       principal.
   see_also:
   - §4 Fixture Setup.
-- term: LM
-  acronym: true
-  en:
-    short: Levenberg–Marquardt
-    long: Nonlinear least-squares solver used to fit the parametric mover model to
-      calibration samples.
-  fr:
-    short: Levenberg–Marquardt
-    long: Solveur de moindres carrés non linéaires utilisé pour ajuster le modèle
-      paramétrique de projecteur motorisé aux échantillons d'étalonnage.
-  see_also:
-  - Appendix B §B.3 Model fit.
 - term: LSQ
   acronym: true
   en:
@@ -1048,13 +1005,14 @@
   en:
     short: Time-To-Live
     long: A timeout after which a resource (e.g. a mover claim) auto-expires. Mover-control
-      claims have a 15 s TTL.
+      claims default to 12 s (Settings → Advanced → Calibration Timeouts).
   fr:
     short: Time-To-Live
     long: Délai après lequel une ressource (p. ex. une réservation de projecteur motorisé)
-      expire automatiquement. Les réservations de mover-control ont un TTL de 15 s.
+      expire automatiquement. Les réservations de mover-control expirent par défaut
+      après 12 s (Settings → Advanced → Calibration Timeouts).
   see_also:
-  - Appendix B §B.7.
+  - Appendix B §B.8.
 - term: UDP
   acronym: true
   en:

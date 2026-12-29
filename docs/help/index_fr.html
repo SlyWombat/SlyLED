@@ -39,7 +39,7 @@ img { max-width: 100%; border: 1px solid #1e293b; border-radius: 4px; margin: .8
 <li><a href="#10-previsualisation">Emulateur de previsualisation</a></li>
 <li><a href="#11-profils-dmx">Profils de projecteurs DMX</a></li>
 <li><a href="#12-spectacles-predefinis">Spectacles predefinis</a></li>
-<li><a href="#13-calibration">Calibration des projecteurs motorises</a></li>
+<li><a href="#13-calibration-des-projecteurs-motorises">Réglage de visée des projecteurs motorisés</a></li>
 <li><a href="#14-firmware">Firmware et mises a jour OTA</a></li>
 <li><a href="#15-limites">Limites du systeme</a></li>
 <li><a href="#16-depannage">Depannage</a></li>
@@ -470,8 +470,8 @@ projecteur DMX en cliquant sur le nom du profil sous le bouton<br />
   monochrome) ou <code>color-wheel-only</code>. Pilote la maniere dont le moteur<br />
   de spectacles resout une couleur demandee.</li>
 <li><strong>Plage pan</strong> / <strong>Plage tilt</strong> — balayage mecanique maximal en<br />
-  degres. Utilise par la calibration des lyres pour normaliser<br />
-  DMX vers angle.</li>
+  degres. Utilise par le modele de visee des lyres pour convertir<br />
+  DMX en angle.</li>
 <li><strong>Largeur du faisceau</strong> — degres du cone de faisceau. Utilise pour<br />
   le rendu 3D du cone et pour la prediction de couverture de<br />
   marqueurs.</li>
@@ -509,8 +509,8 @@ signifient les plages de valeurs DMX pour le projecteur :</p>
 <code>[min, max]</code>, libelle (<code>"Rouge"</code>, <code>"Ouvert"</code>, <code>"Motif 3"</code>) et — pour<br />
   les roues de couleurs — une <strong>hex <code>color</code></strong> optionnelle comme<br />
 <code>#FF0000</code>. Le resolveur RGB vers emplacement de l'orchestrateur<br />
-  (utilise par la compilation de spectacle et la calibration des<br />
-  lyres) choisit l'emplacement le plus proche par distance<br />
+  (utilise par la compilation de spectacle et la sortie couleur DMX<br />
+  en direct) choisit l'emplacement le plus proche par distance<br />
   euclidienne en espace RGB ; chaque emplacement etiquete couleur a<br />
   donc besoin que sa hex soit renseignee. Sans la hex, le pipeline<br />
   RGB retombe silencieusement sur l'emplacement 0 (blanc/ouvert),<br />
@@ -656,53 +656,15 @@ deroulante, definir <code>min</code>/<code>max</code>, ajouter un libelle et (po
 </tbody>
 </table>
 <hr />
-<h2 id="13-calibration-des-projecteurs-motorises">13. Calibration des projecteurs motorises</h2>
-<p><strong>But.</strong> La calibration apprend a SlyLED la realite mecanique de chaque projecteur motorise DMX : comment son support est oriente dans l'espace, ou se trouvent ses axes pan/tilt, et dans quel sens un DMX croissant entraine chaque axe. Une fois calibre, toute visee en coordonnees de scene (depuis une timeline, un controleur gyro ou un telephone Android) atteint la bonne combinaison pan/tilt — sans essais-erreurs par projecteur.</p>
-<h3 id="avant-de-calibrer">Avant de calibrer</h3>
-<ul>
-<li><strong>Positionnez le projecteur</strong> dans la fenetre 3D (X, Y, Z en mm) et activez <code>mountedInverted</code> s'il est suspendu.</li>
-<li><strong>Definissez le vecteur de visee de repos</strong> en faisant glisser la sphere rouge dans la vue 3D. C'est la position par defaut a l'allumage.</li>
-<li><strong>Enregistrez une camera</strong> qui voit le faisceau sur le sol. Le flux v2 par cible necessite une calibration par marqueurs ArUco (onglet Camera -&gt; Calibrer).</li>
-<li><strong>Lancez le moteur Art-Net</strong> — la calibration ecrit directement dans l'univers DMX.</li>
-<li><strong>Baissez la lumiere de salle.</strong> La detection de faisceau se fait par contraste.</li>
-</ul>
-<h3 id="lancement-de-la-calibration">Lancement de la calibration</h3>
-<p>Sur la ligne du projecteur DMX, cliquez sur <strong>Calibrer</strong>. L'assistant affiche trois blocs :</p>
-<p><strong>Calibration existante</strong> (si le projecteur est deja calibre) :<br />
-- Badge de qualite : <strong>GOOD</strong> (&lt;1,5 deg RMS), <strong>FAIR</strong> (&lt;3 deg RMS), <strong>POOR</strong> (&gt;=3 deg RMS).<br />
-- Resume : RMS, maximum, nombre d'echantillons, nombre de conditionnement.<br />
-- Resultat du balayage de verification (le cas echeant) : RMS et erreur maximale en pixels sur des points non utilises pour l'ajustement.<br />
-- <strong>Recalibrer (rapide, demarrage a chaud)</strong> relance une calibration v2 qui demarre du modele existant — typiquement moins de 10 s contre ~120 s pour une premiere calibration.<br />
-- <strong>Voir residus</strong> ouvre le tableau par echantillon (voir "Reprise d'echantillon" plus bas).</p>
-<p><strong>Options</strong> :<br />
-- <strong>Couleur de faisceau</strong> — la couleur DMX emise pendant la decouverte et l'echantillonnage. Choisissez ce qui contraste le mieux avec le sol (le vert est generalement sur).<br />
-- <strong>Methode</strong> — <em>Legacy BFS (echantillonnage etendu)</em> est le flux v1 eprouve. <em>v2 par cibles</em> exige une calibration camera ArUco et converge point par point en utilisant le modele parametrique.<br />
-- <strong>Chauffage</strong> — balayage optionnel de 30 s a dimmer 0 avant l'echantillonnage. Recommande pour des projecteurs froids : les moteurs, courroies et modules LED derivent thermiquement dans la premiere minute, et calibrer a froid produit un modele qui derive pendant le spectacle.</p>
-<p>En cliquant <strong>Start Calibration</strong>, l'assistant passe en vue d'execution :</p>
-<ul>
-<li><strong>Barre de progression</strong> avec nom de phase (<em>Chauffage -&gt; Decouverte -&gt; Echantillonnage -&gt; Ajustement -&gt; Verification</em>).</li>
-<li><strong>Tableau par cible</strong> (mode v2 uniquement) — chaque cible affiche un point d'etat : en attente (gris) -&gt; convergence (orange) -&gt; converge (vert) ou echoue (rouge). Avec nombre d'iterations et erreur finale en pixels.</li>
-<li>Compter 60 a 120 s pour une premiere calibration, moins de 10 s pour une recalibration a chaud.</li>
-</ul>
-<h3 id="que-signifie-un-bon-ajustement">Que signifie un bon ajustement</h3>
-<p>A la fin vous obtenez le <strong>resume de qualite</strong> :<br />
-- <strong>Erreur angulaire RMS</strong> — sous 1 deg c'est excellent, sous 3 deg utilisable, au-dessus de 3 deg quelque chose va mal (mauvais echantillon, mauvaise orientation de support, jeu mecanique).<br />
-- <strong>Erreur maximale sur un echantillon</strong> — signale les valeurs aberrantes. Si le max est bien plus grand que le RMS, un seul mauvais echantillon fausse l'ajustement.<br />
-- <strong>Nombre de conditionnement</strong> — sous ~20 : sain ; au-dessus de 100 : echantillons geometriquement faibles (colineaires ou groupes). Ecartez les cibles.</p>
-<p>Plus la <strong>verification</strong> sur 2-3 points tenus de cote (non vus par le solveur). Bordure verte : generalise bien ; orange/rouge : surajustement possible.</p>
-<h3 id="reprise-dun-mauvais-echantillon">Reprise d'un mauvais echantillon</h3>
-<p>Le tableau des residus liste chaque echantillon avec son erreur, colore. Cliquez sur la <strong>X</strong> a cote d'un echantillon pour l'exclure — le serveur reajuste a partir des echantillons restants et rafraichit les metriques. <strong>Afficher les residus en 3D</strong> visualise chaque echantillon comme une courte ligne coloree entre la cible voulue et le point predit au sol.</p>
-<h3 id="position-de-repos-493">Position de repos (#493)</h3>
-<p>Le vecteur de visee au repos (la sphere rouge en 3D) est maintenant la <strong>position a l'allumage</strong>. Au demarrage du moteur Art-Net, chaque projecteur amorce pan/tilt via <code>model.inverse(repos)</code> — les projecteurs s'allument pointes sur quelque chose d'utile, pas ecrases au minimum mecanique.</p>
-<h3 id="verrou-de-calibration-511">Verrou de calibration (#511)</h3>
-<p>Pendant une calibration, le projecteur est verrouille : timelines, gyros gyro, telephones Android et le panneau de test DMX sont tous bloques. Un retour HTTP 423 <em>Locked</em> est renvoye. Le verrou se libere automatiquement en fin, annulation ou erreur, et ne peut jamais fuiter entre redemarrages du serveur.</p>
-<h3 id="depannage">Depannage</h3>
-<ul>
-<li><strong>"Beam not found"</strong> — reorientez le projecteur vers la zone visible de la camera au sol et relancez.</li>
-<li><strong>"No camera homography"</strong> (mode v2) — lancez d'abord la calibration ArUco de la camera.</li>
-<li><strong>"Only N of M targets converged"</strong> — la camera ne voit pas certains angles. Deplacez-la ou utilisez le mode legacy BFS qui echantillonne toute la zone visible.</li>
-<li><strong>Badge POOR</strong> — verifiez <code>mountedInverted</code>, serrez la mecanique (un etrier lache ajoute une erreur aleatoire), relancez avec chauffage active.</li>
-</ul>
+<h2 id="13-calibration-des-projecteurs-motorises">13. Réglage de visée des projecteurs motorisés</h2>
+<p>Un projecteur motorisé n'a pas besoin de caméra pour être visé. Il lui faut sa position et sa rotation sur le plan, un profil DMX avec plages pan/tilt, une <strong>Home</strong> et un <strong>sens de mouvement</strong>. L'orchestrateur calcule ensuite pan/tilt pour n'importe quelle cible scène.</p>
+<ol>
+<li>Onglet <strong>Layout</strong> → double-cliquez sur le projecteur → <strong>Calibrate</strong> → <strong>Set Home and Movement Direction</strong>.</li>
+<li>Avec les curseurs <strong>Pan</strong> et <strong>Tilt</strong>, amenez le faisceau dans la direction vers laquelle l'appareil est orienté sur le plan, puis cliquez sur <strong>Confirm Home</strong>.</li>
+<li>Le projecteur pivote de 90° en pan : le faisceau a-t-il commencé à aller vers la gauche ou la droite ? Puis en tilt : vers le bas ou le haut ? <strong>Show me again</strong> rejoue le mouvement. Enregistrez.</li>
+<li>Facultatif : <strong>Calibrate → Verify</strong> vise chaque marqueur ArUco relevé ; indiquez <strong>Hit</strong>, <strong>Miss</strong> ou <strong>Skip</strong> à l'œil.</li>
+</ol>
+<p>Sans Home ni sens de mouvement, le projecteur ne bouge pas : le contrôle gyro/téléphone signale <code>missing_home</code> ou <code>missing_secondary</code>. Refaites ces étapes si l'appareil est déplacé ou remonté, ou si Verify signale des ratés.</p>
 <hr />
 <h2 id="14-firmware-et-mises-a-jour-ota">14. Firmware et mises a jour OTA</h2>
 <h3 id="flash-usb">Flash USB</h3>

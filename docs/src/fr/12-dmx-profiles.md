@@ -74,8 +74,8 @@ projecteur DMX en cliquant sur le nom du profil sous le bouton
     géré au plus bas niveau (`set_fixture_rgb`) et chaque chemin de
     rendu en bénéficie.
 - **Plage pan** / **Plage tilt** — balayage mecanique maximal en
-  degres. Utilise par la calibration des lyres pour normaliser
-  DMX vers angle.
+  degres. Utilise par le modele de visee des lyres pour convertir
+  DMX en angle.
 - **Largeur du faisceau** — degres du cone de faisceau. Utilise pour
   le rendu 3D du cone et pour la prediction de couverture de
   marqueurs.

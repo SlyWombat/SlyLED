@@ -40,36 +40,12 @@ example-b-tracking-t5.png:
   - 1280
   - 800
   size: 114407
-example-c-aim-verify.png:
-  dark_ratio: 0.999
-  dimensions:
-  - 1280
-  - 800
-  size: 9361
 example-c-calibrate-panel.png:
   dark_ratio: 0.989
   dimensions:
   - 1280
   - 800
   size: 105297
-example-c-discovery.png:
-  dark_ratio: 0.999
-  dimensions:
-  - 1280
-  - 800
-  size: 9917
-example-c-grid-result.png:
-  dark_ratio: 0.999
-  dimensions:
-  - 1280
-  - 800
-  size: 9842
-example-c-light-map.png:
-  dark_ratio: 0.999
-  dimensions:
-  - 1280
-  - 800
-  size: 10044
 example-d-camera-config.png:
   dark_ratio: 0.982
   dimensions:

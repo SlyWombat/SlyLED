@@ -66,7 +66,7 @@ profile name under the fixture's **Edit Profile** button.
     colour; that's now handled at the lowest level (`set_fixture_rgb`)
     and every render path benefits.
 - **Pan range** / **Tilt range** — maximum mechanical sweep in
-  degrees. Used by mover calibration to normalise DMX→angle.
+  degrees. Used by the moving-head aim model to convert DMX to angle.
 - **Beam width** — degrees of the beam cone. Used for 3D beam-cone
   rendering and for marker-coverage prediction.
 
@@ -101,7 +101,7 @@ value ranges mean to the fixture:
 - **WheelSlot** — colour or gobo wheel position. Range `[min, max]`,
   label (`"Red"`, `"Open"`, `"Pattern 3"`), and — for colour wheels —
   an optional **`color` hex** like `#FF0000`. The orchestrator's
-  RGB→slot resolver (used by show bake and mover calibration) picks
+  RGB→slot resolver (used by show bake and live DMX colour output) picks
   the closest-matching slot by Euclidean distance in RGB space, so
   every colour-labelled slot needs the hex filled in. Without the
   hex the RGB pipeline silently falls through to slot 0 (white/open),

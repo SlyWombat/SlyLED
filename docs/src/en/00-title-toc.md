@@ -24,7 +24,7 @@
 19. [API Quick Reference](#19-api)
 20. [Glossary](#glossary)
 21. [Appendix A — Camera Calibration Pipeline](#appendix-a)
-22. [Appendix B — Moving-Head Calibration Pipeline](#appendix-b)
+22. [Appendix B — Moving-Head Aim Setup](#appendix-b)
 23. [Appendix C — Documentation Maintenance](#appendix-c)
 24. [Appendix D — Idle Behaviour](#appendix-d)
 25. [Appendix E — Remote Control: Android Phone & Gyro Gyro](#appendix-e)

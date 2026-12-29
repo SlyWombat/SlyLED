@@ -25,16 +25,14 @@ them.
 ## Scope of this file
 
 - **Appendix A** — Camera calibration pipeline (`docs/src/en/appendix-a-camera-calibration.md`)
-- **Appendix B** — Moving-head calibration pipeline (`docs/src/en/appendix-b-mover-calibration.md`)
+- **Appendix B** — Moving-head aim setup: Home, Movement Direction, Verify and the aim model (`docs/src/en/appendix-b-mover-calibration.md`)
 - **Appendix C** — Documentation-maintenance reference (`docs/src/en/appendix-c-maintenance.md`)
 - **§20 Glossary** — `docs/src/en/20-glossary.md` (issue [#663](https://github.com/SlyWombat/SlyLED/issues/663))
 - Diagram sources — `docs/diagrams/*.mmd`
 
-The appendices were previously marked **DRAFT** because they assumed the
-calibration reliability series (#610, #651–#661, #357) had merged. With
-all of those now on `main` (2026-04-23), the DRAFT banners are candidates
-for removal on the next doc pass — reviewer should run through the "When
-to bump the DRAFT banner" list below before removing.
+Appendix A still carries a **DRAFT** banner; see "When to bump the DRAFT
+banner" below. Appendix B was rewritten for the #784 aim model (#931) and
+has no banner.
 
 ## Source-of-truth file list
 
@@ -44,8 +42,9 @@ Any PR that touches these files should include an Appendix A or B review in the 
 - `desktop/shared/aim/` — the IK package (#784): `sphere.py`, `stage_frame.py`, `profile_mechanics.py`, `park.py`, `routes.py`, `_rotmat.py` (replaced the deleted `mover_calibrator.py` / `parametric_mover.py` / `coverage_math.py`)
 - `desktop/shared/mover_control.py`
 - `desktop/shared/spa/js/calibration.js`
-- Orchestrator routes `/api/calibration/mover/*` in `desktop/shared/parent_server.py`
-- `CAL_TUNING_SPEC` in `desktop/shared/parent_server.py` (operator-tunable mover-cal knobs #680) — any change to defaults, clamps, keys, or tooltips MUST update Appendix B §B.7 "Tuning-parameter reference" in both EN and FR
+- `desktop/shared/spa/js/fixtures.js` — the Set Home and Movement Direction wizard
+- Orchestrator routes `/api/mover/<fid>/aim`, `/api/fixtures/<fid>/home*`, `/api/calibration/fixture/<fid>/verify-pose/*` and `/api/mover-control/*` in `desktop/shared/parent_server.py`
+- `CAL_TUNING_SPEC` in `desktop/shared/parent_server.py` (Settings → Advanced → Calibration Timeouts, #680) — any change to keys or defaults MUST update Appendix B §B.8 in both EN and FR
 
 ### Camera-calibration surface
 - `firmware/orangepi/camera_server.py` — endpoints `/snapshot`, `/scan`, `/point-cloud`, `/beam-detect*`, `/dark-reference`, `/calibrate/intrinsic/*`
@@ -60,24 +59,18 @@ Any PR that touches these files should include an Appendix A or B review in the 
 
 When reviewing a PR that touches any file above, confirm:
 
-- [ ] Calibration phase names (parent_server cal routes + `desktop/shared/aim/`) still match Appendix B §B.2
-- [ ] Timeout constants cited in Appendix B (`SETTLE`, `MAX_SAMPLES`, claim TTL, bracket floor, phase budgets #653) still match code
-- [ ] `CAL_TUNING_SPEC` (#680) defaults, clamps, and tooltip wording still match Appendix B §B.7
+- [ ] The aim formula in Appendix B §B.6 still matches `desktop/shared/aim/sphere.py`, and the error table in §B.7 matches `desktop/shared/aim/routes.py`
+- [ ] The Set Home / Movement Direction / Verify steps in Appendix B §B.3–§B.5 match the SPA wizard labels
+- [ ] `CAL_TUNING_SPEC` (#680) keys and defaults still match Appendix B §B.8
 - [ ] Endpoint paths and request/response shapes in Appendix A match the Flask route signatures
 - [ ] Rotation schema v2 (Appendix A §A.9) still matches `camera_math.py::rotation_from_layout` and the SPA mirror helper
-- [ ] Status strings written to the calibration-status dict match the state machine in `docs/diagrams/mover-calibration-states.mmd`
 - [ ] Mermaid diagrams in `docs/diagrams/*.mmd` render without error (render with `https://kroki.io/mermaid/svg/<base64>` or locally via `mmdc`)
 - [ ] `tests/build_manual.py` regenerated the PDF/docx if the appendices changed and are expected to appear in the packaged manual — the docx build is a separate code path that constructs from scratch, it does NOT parse `USER_MANUAL.md`. The canonical markdown stays in sync; PDF/docx parity is a follow-up item tracked in the Appendix A/B "Maintenance" note.
 
-## Suggested automation (not yet implemented)
+## Automation
 
-Two options to enforce sync, in decreasing cost:
-
-1. **PR-template checkbox** — add a "If this PR changes calibration behaviour, I have reviewed Appendix A / Appendix B" checkbox to `.github/pull_request_template.md`. Cheapest, but relies on discipline.
-2. **CI grep** — GitHub Actions workflow that fails if the PR diff touches any file on the source-of-truth list *and* does not touch `docs/USER_MANUAL.md`, with a skip-override label (e.g. `docs-not-needed`). More reliable; still cheap to run.
-3. **Scheduled drift agent** — routine Claude Code agent that reads the source files and the appendices weekly, opens a "drift detected" PR when signatures / phase names / timing constants diverge. Catches semantic drift that grep misses. Best coverage but highest cost per run.
-
-Neither option 1 nor 2 is wired up yet; they require `.github/` changes, which are out of scope for this draft. Pick one in the follow-up PR.
+- `.github/workflows/docs-drift.yml` (#672): on PRs that touch the source-of-truth files it runs `tools/docs/drift_check.py --mode pr`, which nudges but never blocks; a weekly run opens a drift-report PR.
+- CI unit-job gates that do block: `tests/test_931_dead_module_docs.py` (docs citing modules deleted in #784), `tests/test_975_api_md_routes.py` (`docs/API.md` endpoints exist), `tests/test_930_manual_api_table.py` (manual API table) and `tests/test_927_spa_api_routes.py` (SPA calls registered routes).
 
 ## When to bump the DRAFT banner
 
@@ -85,18 +78,7 @@ Remove the DRAFT banner on Appendix A once **all** of these items are confirmed:
 
 - Per-camera intrinsic calibration is shipped (currently partially present)
 - ArUco stage-map solve is the default extrinsic path and matches §A.4
-- Dark-reference capture (#651) is integrated into the mover-calibration pipeline
 - Depth-anchor fallback thresholds and cross-cam filter behaviour match §A.6
-
-Remove the DRAFT banner on Appendix B once **all** of these items are confirmed merged:
-
-- Time-budget + blackout-on-timeout per phase (#653)
-- Held-out parametric verification gating the `moverCalibrated` flag (#654)
-- Oversample + median BFS probes (#655)
-- Blink-confirm reflection rejection present in both discovery paths (#658 — currently battleship path only)
-- `pick_calibration_targets` camera floor-view polygon filter (#659 — currently uses simple FOV cone)
-- Adaptive battleship density scaling with `pan_range` and `beam_width` (#661)
-- Coarse-to-fine refine on the battleship path (#660 — currently on BFS convergence path only)
 
 ## Glossary (§20) — maintenance contract
 

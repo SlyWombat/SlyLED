@@ -1,6 +1,6 @@
 ## Appendix A — Camera Calibration Pipeline (DRAFT)
 
-> ⚠ **DRAFT — assumes all in-flight work is merged.** This appendix describes the camera-calibration pipeline under the assumption that issues #610, #651–#661, and #357 are fully implemented. Some features documented below are **partially merged** today (notably full intrinsic calibration of every camera, dark-reference integration into the mover pipeline per #651, and the floor-view polygon target filter per #659). See `docs/DOCS_MAINTENANCE.md` for the current merge status and the criteria for removing this banner. Issue #662.
+> ⚠ **DRAFT — assumes all in-flight work is merged.** This appendix describes the camera-calibration pipeline under the assumption that issues #610, #651–#661, and #357 are fully implemented. Some features documented below are **partially merged** today (notably full intrinsic calibration of every camera and the floor-view polygon target filter per #659). See `docs/DOCS_MAINTENANCE.md` for the current merge status and the criteria for removing this banner. Issue #662.
 
 Camera calibration runs as a one-time setup per camera node and must be repeated whenever a camera is physically moved or re-aimed. It produces, per camera: an [intrinsic](#glossary) matrix **K** (focal length + principal point + distortion), an [extrinsic](#glossary) pose (stage-space position + rotation), and — for stages that will run point-cloud scans — a depth-anchor fit that corrects monocular depth to stage metric.
 
@@ -180,13 +180,13 @@ A dark-reference frame is a snapshot taken with all calibration beams off so tha
 
 **Expected timing** — ~100 ms per camera (V4L2 frame grab).
 
-**When it runs** — automatically at the start of each mover calibration run (see Appendix B §B.3). Can also be triggered manually before running beam-detect calls.
+**When it runs** — on demand, before beam-detect calls (for example from `tools/beam_detect_harness.py`). Moving-head aim setup (Appendix B) no longer uses the camera.
 
 **Fallback** — if the beam detector module is not available on the node, the endpoint returns 503 and the caller proceeds without dark-reference subtraction. Beam detection still works but is more sensitive to ambient light.
 
 ### A.6 Point cloud + multi-camera merge
 
-Point-cloud generation produces a 3D representation of the stage from monocular depth plus camera pose. It is optional — only needed for features that reason about stage surfaces (mover-calibration target filtering, tracking, spatial effects on arbitrary geometry).
+Point-cloud generation produces a 3D representation of the stage from monocular depth plus camera pose. It is optional — only needed for features that reason about stage surfaces (tracking, spatial effects on arbitrary geometry).
 
 **Camera-side endpoint** — `POST /point-cloud` with `{cam, maxPoints, maxDepthMm}`. Returns `{points: [[x,y,z,r,g,b], ...], pointCount, inferenceMs, calibrated, fovDeg}`.
 
@@ -214,7 +214,7 @@ The camera selects the metric model by default; the disparity model is a fallbac
 
 ### A.7 Surface analysis (RANSAC)
 
-After a merged point cloud is available, `desktop/shared/surface_analyzer.py` extracts structural surfaces so the orchestrator can reason about them (obstacle-aware target picking, beam-surface intersection for mover calibration).
+After a merged point cloud is available, `desktop/shared/surface_analyzer.py` extracts structural surfaces so the orchestrator can reason about them (walls, floor and obstacles, and beam-surface intersection).
 
 | Surface | Algorithm | Expected runtime | Failure mode |
 |---------|-----------|------------------|--------------|
@@ -222,11 +222,11 @@ After a merged point cloud is available, `desktop/shared/surface_analyzer.py` ex
 | Walls | RANSAC on non-floor points, 2-point vertical-plane fit, ≥50 inliers or ≥5%, max 4 walls | 500 ms–2 s total | Silent; fewer walls reported |
 | Obstacles | 300 mm XY grid + flood-fill, cluster size ≥20 points, classify as `pillar` if tall+thin else `obstacle` | 100–500 ms | Silent; sparse clusters rejected |
 
-**Ray-cast intersection** — `beam_surface_check()` answers "which surface does a beam ray hit first?" Used by mover calibration to interpret detected-beam pixels as stage points when the beam lands on a wall or pillar rather than the floor (see #585/#260). Typical runtime 10–50 ms.
+**Ray-cast intersection** — `beam_surface_check()` answers "which surface does a beam ray hit first?" It turns a detected-beam pixel into a stage point when the beam lands on a wall or pillar rather than the floor (see #585/#260). The mover-calibration pipeline that called it was removed in #784. Typical runtime 10–50 ms.
 
-### A.8 Beam detection (interface used by mover calibration)
+### A.8 Beam detection
 
-Beam detection is documented here because it is *how the camera pipeline feeds moving-head calibration* (Appendix B). The endpoints live on the camera node.
+Beam detection finds a lit beam spot in a camera frame. Moving-head aim setup (Appendix B) no longer depends on it; it remains available for diagnostics and tooling such as `tools/beam_detect_harness.py`. The endpoints live on the camera node.
 
 | Method | Path | Purpose | Typical runtime |
 |--------|------|---------|-----------------|

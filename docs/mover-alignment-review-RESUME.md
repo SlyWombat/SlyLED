@@ -1,5 +1,7 @@
 # Mover-Alignment Review — Resume Notes
 
+> **Historical record — superseded by #784 (banner added 2026-12-28, #931).** This document predates #784, which deleted `mover_calibrator.py`, `parametric_mover.py` (`ParametricFixtureModel`), `coverage_math.py`, `structured_light.py` and `sphere_model.py`. Moving-head IK now lives in the `desktop/shared/aim/` package plus `mover_control.py`. Module names, line numbers and plans below are kept as originally written.
+
 **Branch:** `claude/review-mover-alignment-plan`
 **PR:** [#643](https://github.com/SlyWombat/SlyLED/pull/643) (open against `main`)
 **Review doc:** `docs/mover-alignment-review.md`

@@ -9,7 +9,7 @@ Faites que des projecteurs motorisés DMX suivent automatiquement les personnes 
 - Au moins un appareil projecteur motorisé DMX placé dans l'onglet Layout
 - Profil de projecteur motorisé configuré avec plage pan/tilt
 - Moteur Art-Net/sACN en marche (Settings → DMX → Start)
-- Étalonnage de projecteur motorisé terminé (voir Exemple C) pour une visée précise
+- Réglage de visée terminé (Home et sens de mouvement, voir Exemple C) pour une visée précise
 
 **Étapes :**
 
@@ -46,8 +46,8 @@ Faites que des projecteurs motorisés DMX suivent automatiquement les personnes 
 | Problème | Solution |
 |----------|----------|
 | Aucun marqueur personne en 3D | Vérifiez le statut du nœud caméra — le suivi est-il en marche ? Essayez un Scan manuel pour vérifier que la détection fonctionne. |
-| Personne détectée mais les projecteurs ne bougent pas | Vérifiez que le moteur Art-Net est en marche. Vérifiez l'étalonnage du projecteur motorisé. Vérifiez que la lecture de la chronologie est active. |
-| Les projecteurs s'allument mais visent la mauvaise position | Exécutez l'étalonnage de projecteur motorisé (Exemple C). Sans étalonnage, le système utilise des estimations géométriques qui peuvent être imprécises. |
+| Personne détectée mais les projecteurs ne bougent pas | Vérifiez que le moteur Art-Net est en marche. Vérifiez que le projecteur a une Home et un sens de mouvement (Exemple C). Vérifiez que la lecture de la chronologie est active. |
+| Les projecteurs s'allument mais visent la mauvaise position | Vérifiez la position et la rotation de l'appareil sur le plan, puis refaites la Home et le sens de mouvement et lancez Verify (Exemple C). |
 | Les projecteurs répondent avec délai | Normal — la détection tourne à 2 fps avec ~1 s de latence de capture. Les objets temporels ont un TTL de 5 s. |
 
 ---
@@ -156,106 +156,40 @@ Faites que des projecteurs motorisés suivent un objet virtuel balayant la scèn
 
 ---
 
-### Exemple C : étalonnage manuel de projecteur motorisé (#381)
+### Exemple C : réglage de visée d'un projecteur motorisé (#381)
 
-Étalonnez un projecteur motorisé afin que le système sache exactement où atterrit son faisceau pour toute position pan/tilt. Ce processus en deux parties découvre d'abord la plage visible du faisceau (grille pan/tilt) puis construit une carte de lumière qui associe chaque position pan/tilt à des coordonnées de scène réelles.
+Donnez à un projecteur motorisé ce qu'il lui faut pour viser n'importe quelle position scène : une **Home** et un **sens de mouvement**. Aucune caméra n'est nécessaire. Ceci remplace l'étalonnage par grille et carte de lumière piloté par caméra, supprimé par #784 ; voir l'[annexe B](#appendix-b) pour le modèle de visée.
 
 **Prérequis :**
-- Au moins un nœud caméra en ligne et positionné dans l'onglet Layout
-- Étalonnage caméra terminé — la caméra doit avoir une carte de scène valide (voir Exemple D)
-- Appareil projecteur motorisé ajouté dans Setup et positionné dans l'onglet Layout
+- Projecteur motorisé ajouté dans Setup avec un profil DMX qui définit les plages pan et tilt
+- Appareil placé dans l'onglet Layout à sa position réelle, avec une rotation qui correspond à son orientation
 - Moteur Art-Net/sACN en marche (Settings → DMX → Start)
-- Éclairage ambiant tamisé — le faisceau doit être clairement visible à la caméra sur le sol
-- Le faisceau doit être visé sur le sol dans le champ de vision de la caméra, pas directement sur la caméra
+- Pour l'étape facultative Verify : marqueurs ArUco relevés sur scène (voir l'exemple D)
 
-**Partie 1 — Découverte pan/tilt et étalonnage de grille**
+**Étapes :**
 
-1. **Ouvrir le panneau d'étalonnage** — allez dans l'onglet Layout. Double-cliquez sur l'appareil projecteur motorisé que vous voulez étalonner. Dans la boîte de dialogue d'édition, cliquez sur le bouton **Calibrate**. L'assistant d'étalonnage s'ouvre en affichant le nom de l'appareil, le statut d'étalonnage actuel (le cas échéant) et les modes d'étalonnage disponibles.
+1. **Ouvrir Calibrate** — onglet Layout → double-cliquez sur le projecteur → **Calibrate** → **Set Home and Movement Direction**.
 
-![Panneau d'étalonnage avant démarrage — affiche le nom de l'appareil et les options d'étalonnage](screenshots/example-c-calibrate-panel.png)
+2. **Définir la Home** — avec les curseurs 16 bits **Pan** et **Tilt**, amenez le faisceau selon l'avant de la rotation de l'appareil, c'est-à-dire la direction que sa rotation sur le plan lui attribue. **Beam ON** allume la lampe pendant le réglage. Cliquez sur **Confirm Home**.
+   - Soignez cette étape : toute visée se mesure depuis la Home, donc une erreur de quelques degrés à la Home se retrouve dans chaque visée.
 
-2. **Choisir la couleur du faisceau** — sélectionnez une couleur qui contraste bien avec la surface de votre sol :
-   - **Vert** fonctionne mieux sur sols sombres (bois, moquette foncée)
-   - **Magenta** fonctionne mieux sur sols clairs (blanc, béton)
-   - **Rouge** ou **Bleu** sont des alternatives si les choix par défaut se confondent avec votre environnement
-   - La couleur importe parce que la caméra utilise un filtrage colorimétrique pour isoler le faisceau de la lumière ambiante
+3. **Sens de mouvement** — le projecteur revient à la Home, marque une pause de 2 secondes, puis pivote de 90° en pan. Indiquez si le faisceau a commencé à aller vers la **gauche** ou la **droite**. Il fait ensuite de même en tilt : **bas** ou **haut**. **Show me again** rejoue le mouvement si vous l'avez manqué. Relisez les réponses et enregistrez.
 
-3. **Lancer la découverte** — cliquez sur **Start Calibration**. Le système exécute une séquence de découverte automatique :
-   - **Phase 1 — Balayage de grille grossière :** l'appareil balaie ~40 positions pan/tilt (8 colonnes × 5 rangées) sur toute sa plage. La caméra guette l'apparition du faisceau sur le sol après chaque mouvement.
-   - **Phase 2 — Raffinement fin :** une fois le faisceau trouvé, le système spiraler vers l'extérieur depuis cette position pour affiner le centre exact de la région visible.
-   - La découverte se termine typiquement en 30–60 secondes. L'indicateur de progression affiche « Discovering... » avec la position de balayage courante.
+4. **Vérifier (facultatif)** — **Calibrate → Verify** parcourt les marqueurs relevés. Pour chacun, cliquez sur **Aim & Lamp On** et indiquez à l'œil **Hit**, **Miss** ou **Skip**. **Verify PASS** signifie aucun raté.
 
-![Découverte en cours — balayage de grille grossière avec la caméra guettant le faisceau](screenshots/example-c-discovery.png)
+5. **Utilisation** — les actions Track, les effets spatiaux, les télécommandes gyro et téléphone et `POST /api/mover/<fid>/aim` visent désormais à partir de la Home et du sens de mouvement. Les deux sont enregistrés avec l'appareil et inclus dans les exports de projet (.slyshow).
 
-4. **Cartographie BFS** — après la découverte, le système cartographie automatiquement toute la région visible :
-   - Depuis la position de faisceau découverte, il avance dans 4 directions (haut/bas/gauche/droite dans l'espace pan/tilt)
-   - À chaque position, la caméra capture une image et détecte le centroïde du faisceau
-   - Le système enregistre la position pixel du faisceau et la convertit en millimètres scène à l'aide de l'homographie de la caméra
-   - La cartographie s'arrête aux frontières où le faisceau quitte le champ de vision de la caméra ou tombe hors de la scène
-   - Collecte jusqu'à 60 positions d'échantillon, typiquement en 2–3 minutes
-   - Le système utilise des temps de settle adaptatifs (0,8–2,5 s) par mouvement et une double capture de vérification pour s'assurer que le faisceau s'est arrêté avant d'enregistrer
-
-5. **Construction et revue de grille** — les échantillons collectés sont compilés en une grille d'interpolation bilinéaire :
-   - Le résumé d'étalonnage affiche :
-     - **Sample count :** nombre de positions détectées avec succès (visez 30+)
-     - **Pan range :** plage normalisée (p. ex. 0,15–0,85 signifie que le faisceau est visible sur 70 % de la plage pan)
-     - **Tilt range :** plage normalisée
-     - **Grid density :** finesse d'échantillonnage de la grille
-   - La grille permet une recherche directe rapide : étant donné une valeur (pan, tilt), calculer le (X, Y) scène où atterrit le faisceau
-
-![Étalonnage de grille terminé — résumé affichant le nombre d'échantillons, la plage pan/tilt et la densité de grille](screenshots/example-c-grid-result.png)
-
-**Partie 2 — Étalonnage de carte de lumière (recherche coordonnées scène vers pan/tilt)**
-
-6. **Construire la carte de lumière** — cliquez sur **Build Light Map**. Cela étend l'étalonnage en balayant une grille systématique 20×15 à travers la région visible découverte :
-   - Pour chaque position de grille, l'appareil se déplace à la valeur pan/tilt
-   - La caméra détecte le faisceau et enregistre les X/Y/Z scène exacts où il atterrit
-   - Cela construit une table de correspondance complète (pan, tilt) → (stageX, stageY, stageZ)
-   - La progression affiche « Building light map... N/300 » avec des mises à jour en temps réel
-   - Temps de complétion typique : 5–10 minutes pour une grille complète 20×15
-
-![Construction de carte de lumière en cours — balayage systématique avec cartographie des coordonnées scène](screenshots/example-c-light-map.png)
-
-7. **Vérifier la recherche inverse** — une fois la carte de lumière construite, utilisez le bouton **Aim** pour tester la correspondance inverse :
-   - Entrez une position cible scène (p. ex. centre scène : X=3000, Y=2000, Z=0)
-   - Cliquez sur **Aim** — le système utilise une interpolation pondérée par l'inverse des distances des 4 échantillons les plus proches de la carte de lumière pour calculer les valeurs pan/tilt exactes
-   - L'appareil se déplace à la position calculée
-   - Vérifiez visuellement que le faisceau atterrit sur (ou très près de) le point cible sur la scène
-   - Essayez 3–4 cibles différentes à travers la scène pour confirmer la précision
-   - Un bon étalonnage devrait placer le faisceau dans les 100–200 mm de la cible à des distances de scène typiques
-
-![Vérification de visée — faisceau visé à la position cible scène à l'aide de la carte de lumière étalonnée](screenshots/example-c-aim-verify.png)
-
-8. **Enregistrer l'étalonnage** — les données d'étalonnage sont automatiquement enregistrées avec l'appareil. La carte de lumière et les données de grille persistent entre les sessions et sont incluses dans les exports de fichier projet (.slyshow).
-   - Les actions Track utilisent la carte de lumière pour viser les personnes détectées
-   - Les actions Pan/Tilt Move l'utilisent pour des balayages interpolés fluides
-   - La vue 3D l'utilise pour afficher des directions de cône de faisceau précises
-
-**Étalonnage manuel (alternative — aucune caméra requise) :**
-
-Si l'étalonnage automatisé n'est pas disponible (pas de caméra, ou la caméra ne peut pas voir le faisceau), utilisez l'assistant d'étalonnage manuel :
-
-1. Onglet Layout → double-cliquez sur le projecteur motorisé → cliquez sur **Manual Calibrate**
-2. **Définir les positions des marqueurs** — ajoutez 4–6 marqueurs physiques à des positions scène connues. Entrez les coordonnées X, Y, Z de chaque marqueur (en mm). Répartissez les marqueurs à travers la scène : avant-gauche, avant-droite, arrière-centre au minimum.
-3. **Jog vers chaque marqueur** — pour chaque marqueur, utilisez les curseurs pan/tilt pour viser manuellement le faisceau jusqu'à ce qu'il atterrisse exactement sur le marqueur physique. Cliquez sur **Record** pour enregistrer l'échantillon (pan, tilt) → (stageX, stageY, stageZ).
-4. **Ajoutez au moins 4 échantillons** répartis à travers la scène pour un bon ajustement affine. Plus d'échantillons (6+) améliorent la précision, en particulier aux bords de la scène.
-5. Cliquez sur **Compute** — le système ajuste une transformation affine 3D à partir de vos échantillons :
-   - `pan = a1*stageX + b1*stageY + c1*stageZ + d1`
-   - `tilt = a2*stageX + b2*stageY + c2*stageZ + d2`
-   - La transformation affine extrapole au-delà des points étalonnés pour une couverture de toute la scène
-
-**Quand ré-étalonner :**
-- Appareil physiquement déplacé vers une nouvelle position ou un nouvel angle
-- Changement de lieu (différentes dimensions de scène ou surface de sol)
-- Après une mise à jour firmware qui change la plage pan/tilt ou le comportement moteur
-- Si la précision de visée se dégrade avec le temps (dérive moteur)
-- Après changement de l'orientation de montage de l'appareil (droit vs. inversé)
+**Quand recommencer :**
+- L'appareil a été déplacé, raccroché ou réorienté (mettez aussi à jour sa position et sa rotation sur le plan)
+- Le montage a changé (posé ou suspendu)
+- Une mise à jour de firmware ou de profil a modifié ses plages ou son sens pan/tilt
+- Verify signale des ratés
 
 ---
 
 ### Exemple D : étalonnage caméra avec marqueurs ArUco (#380)
 
-Étalonnez une caméra afin que les coordonnées pixel puissent être associées à des positions scène réelles. C'est un prérequis pour la détection de faisceau, le suivi de personne et l'étalonnage de projecteur motorisé — sans cela, le système ne peut pas convertir ce que la caméra voit en millimètres scène réels.
+Étalonnez une caméra afin que les coordonnées pixel puissent être associées à des positions scène réelles. C'est un prérequis pour la détection de faisceau, le suivi de personne et les marqueurs cibles de la vérification des projecteurs motorisés — sans cela, le système ne peut pas convertir ce que la caméra voit en millimètres scène réels.
 
 **Prérequis :**
 - Nœud caméra en ligne et joignable sur le réseau (déployez le firmware depuis l'onglet Firmware si nécessaire)
@@ -333,8 +267,8 @@ Si l'étalonnage automatisé n'est pas disponible (pas de caméra, ou la caméra
    - Le badge de l'appareil caméra se met à jour pour afficher une coche verte « Cal »
    - Toutes les fonctionnalités qui dépendent de la conversion pixel-vers-scène utilisent maintenant cet étalonnage :
      - **Suivi de personne :** les cadres englobants détectés sont convertis en positions scène
-     - **Détection de faisceau :** les centroïdes de faisceau deviennent des coordonnées scène pour l'étalonnage de projecteur motorisé
-     - **Étalonnage de projecteur motorisé :** tout l'assistant d'étalonnage de projecteur motorisé (Exemple C) en dépend
+     - **Détection de faisceau :** les centroïdes de faisceau deviennent des coordonnées scène
+     - **Marqueurs relevés :** les marqueurs ArUco servent de cibles à la vérification des projecteurs motorisés (Exemple C)
    - Les données d'étalonnage sont incluses dans les exports de fichier projet (.slyshow) pour la portabilité
 
 **Astuces pour un étalonnage précis :**
@@ -358,7 +292,7 @@ Utilisez le préréglage intégré **Spotlight: Follow Person** pour faire que d
 - Au moins un nœud caméra en ligne avec détection de personne fonctionnelle (vérifiez d'abord avec un Scan manuel)
 - Au moins un appareil projecteur motorisé DMX placé dans l'onglet Layout
 - Étalonnage caméra terminé (voir Exemple D) pour un positionnement scène précis
-- Étalonnage de projecteur motorisé terminé (voir Exemple C) pour une visée pan/tilt précise
+- Réglage de visée terminé (voir Exemple C) pour une visée pan/tilt précise
 - Moteur Art-Net/sACN en marche
 
 **Étapes :**
