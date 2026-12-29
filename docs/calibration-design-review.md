@@ -1,4 +1,6 @@
 # SlyLED Design Review
+
+> **Historical record — superseded by #784 (banner added 2026-12-28, #931).** This document predates #784, which deleted `mover_calibrator.py`, `parametric_mover.py` (`ParametricFixtureModel`), `coverage_math.py`, `structured_light.py` and `sphere_model.py`. Moving-head IK now lives in the `desktop/shared/aim/` package plus `mover_control.py`. Module names, line numbers and plans below are kept as originally written.
 **Model:** gemini-robotics-er-1.6-preview  
 **Date:** 2026-04-17 19:43  
 **Files reviewed:** 5  

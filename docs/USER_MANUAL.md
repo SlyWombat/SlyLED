@@ -2641,7 +2641,7 @@ Phase time budgets (from `CAL_TUNING_SPEC` in `desktop/shared/parent_server.py`,
 
 Any PR that changes calibration behaviour in one of these files is expected to include an Appendix A or B review in the same PR:
 
-**Mover calibration:** `desktop/shared/mover_calibrator.py`, `mover_control.py`, `parametric_mover.py`, `desktop/shared/spa/js/calibration.js`, `desktop/shared/parent_server.py` (routes `/api/calibration/mover/*`).
+**Mover calibration:** the `desktop/shared/aim/` package (`sphere.py`, `stage_frame.py`, `profile_mechanics.py`, `park.py`, `routes.py`, `_rotmat.py`), `mover_control.py`, `dmx_profiles.py` (pan/tilt mechanics metadata), `desktop/shared/spa/js/calibration.js`, `desktop/shared/parent_server.py` (routes `/api/mover/<fid>/aim`, `/api/fixtures/<fid>/home*`, `/api/calibration/fixture/<fid>/verify-pose/*`, `/api/mover-control/*`).
 
 **Camera calibration:** `firmware/orangepi/camera_server.py`, `beam_detector.py`, `depth_estimator.py`, `desktop/shared/space_mapper.py`, `surface_analyzer.py`, `camera_math.py`, `desktop/shared/parent_server.py` (routes `/api/aruco/markers*`, `/api/cameras/<fid>/stage-map`, `/api/cameras/<fid>/aruco/*`, `/api/cameras/<fid>/intrinsic*`, `/api/cameras/<fid>/beam-detect`, `/api/space/scan`).
 
@@ -2649,7 +2649,7 @@ Any PR that changes calibration behaviour in one of these files is expected to i
 
 On a calibration-touching PR, confirm:
 
-- Phase names in `mover_calibrator.py` match the Appendix B §B.2 table
+- Appendix B still describes the code in `desktop/shared/aim/` (the module names it cites exist)
 - Timeout constants in the §B.7 table still match code
 - Endpoint paths + request/response shapes in Appendix A match Flask route signatures
 - Rotation-schema v2 (§A.9) still matches `camera_math.py::rotation_from_layout`

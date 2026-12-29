@@ -2787,7 +2787,7 @@ Budgets de temps par phase (depuis `CAL_TUNING_SPEC` dans `desktop/shared/parent
 
 Toute pull request qui modifie le comportement d'étalonnage dans l'un de ces fichiers doit inclure une révision de l'annexe A ou B dans la même PR :
 
-**Étalonnage des projecteurs motorisés :** `desktop/shared/mover_calibrator.py`, `mover_control.py`, `parametric_mover.py`, `desktop/shared/spa/js/calibration.js`, `desktop/shared/parent_server.py` (routes `/api/calibration/mover/*`).
+**Étalonnage des projecteurs motorisés :** the `desktop/shared/aim/` package (`sphere.py`, `stage_frame.py`, `profile_mechanics.py`, `park.py`, `routes.py`, `_rotmat.py`), `mover_control.py`, `dmx_profiles.py` (métadonnées mécaniques pan/tilt), `desktop/shared/spa/js/calibration.js`, `desktop/shared/parent_server.py` (routes `/api/mover/<fid>/aim`, `/api/fixtures/<fid>/home*`, `/api/calibration/fixture/<fid>/verify-pose/*`, `/api/mover-control/*`).
 
 **Étalonnage des caméras :** `firmware/orangepi/camera_server.py`, `beam_detector.py`, `depth_estimator.py`, `desktop/shared/space_mapper.py`, `surface_analyzer.py`, `camera_math.py`, `desktop/shared/parent_server.py` (routes `/api/aruco/markers*`, `/api/cameras/<fid>/stage-map`, `/api/cameras/<fid>/aruco/*`, `/api/cameras/<fid>/intrinsic*`, `/api/cameras/<fid>/beam-detect`, `/api/space/scan`).
 
@@ -2795,7 +2795,7 @@ Toute pull request qui modifie le comportement d'étalonnage dans l'un de ces fi
 
 Sur une PR qui touche à l'étalonnage, vérifiez que :
 
-- Les noms de phases dans `mover_calibrator.py` correspondent au tableau de l'annexe B §B.2
+- L'annexe B décrit toujours le code de `desktop/shared/aim/` (les modules qu'elle cite existent)
 - Les constantes de temporisation du tableau §B.7 correspondent toujours au code
 - Les chemins d'endpoints ainsi que les formes de requête et de réponse de l'annexe A correspondent aux signatures des routes Flask
 - Le schéma de rotation v2 (§A.9) correspond toujours à `camera_math.py::rotation_from_layout`

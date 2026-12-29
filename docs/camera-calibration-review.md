@@ -1,5 +1,7 @@
 # Camera Calibration Review Plan
 
+> **Historical record — superseded by #784 (banner added 2026-12-28, #931).** This document predates #784, which deleted `mover_calibrator.py`, `parametric_mover.py` (`ParametricFixtureModel`), `coverage_math.py`, `structured_light.py` and `sphere_model.py`. Moving-head IK now lives in the `desktop/shared/aim/` package plus `mover_control.py`. Module names, line numbers and plans below are kept as originally written.
+
 **Status:** **Approved 2026-04-23 · Implemented on `main` through `e5fd8dd` (2026-04-23)** — all 14 review questions closed (§8.1, §8.3). All §8.5 P1/P2/P3 tickets shipped. Independent code review of the implementation batch surfaced 3 correctness bugs + 1 ship-blocker, all fixed (`dee04de`, `e5fd8dd`, `43a647d`). §10 cross-references posted. See §11 change log for the implementation-pass commit list.
 **Date:** 2026-04-22
 **Scope owner:** Dave (operator) + Claude (implementation)

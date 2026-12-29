@@ -130,6 +130,7 @@ jobs:
                    tests/test_896_fused_id_rebind.py \
                    tests/test_mmwave_wire_parity.py \
                    tests/test_899_fixture_registry.py \
+                   tests/test_931_dead_module_docs.py \
                    tests/test_900_fusion_sources.py \
                    tests/test_901_udp_dispatch.py \
                    tests/test_910_mmw_handler.py \

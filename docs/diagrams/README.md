@@ -15,4 +15,4 @@ The `.mmd` files are [Mermaid](https://mermaid.js.org/) source. They render inli
 
 ### Keeping these in sync with code
 
-These diagrams describe runtime behaviour in `desktop/shared/mover_calibrator.py`, `desktop/shared/parametric_mover.py`, `desktop/shared/mover_control.py`, `firmware/orangepi/camera_server.py`, `firmware/orangepi/beam_detector.py`, `desktop/shared/space_mapper.py`, and `desktop/shared/surface_analyzer.py`. See `docs/DOCS_MAINTENANCE.md` for the drift-check workflow (issue #662).
+These diagrams describe runtime behaviour in `desktop/shared/aim/` (the moving-head IK, which replaced `mover_calibrator.py` / `parametric_mover.py` when #784 deleted them), `desktop/shared/mover_control.py`, `firmware/orangepi/camera_server.py`, `firmware/orangepi/beam_detector.py`, `desktop/shared/space_mapper.py`, and `desktop/shared/surface_analyzer.py`. See `docs/DOCS_MAINTENANCE.md` for the drift-check workflow (issue #662).
