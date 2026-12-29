@@ -127,6 +127,7 @@ jobs:
                    tests/test_927_spa_api_routes.py \
                    tests/test_928_review_rosters.py \
                    tests/test_930_manual_api_table.py \
+                   tests/test_974_tools_api_routes.py \
                    tests/test_896_fused_id_rebind.py \
                    tests/test_mmwave_wire_parity.py \
                    tests/test_899_fixture_registry.py \

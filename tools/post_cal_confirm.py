@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Post-calibration confirmation harness — aim the mover at each known target
-(ArUco markers + named stage objects) using the saved calibration and verify
-the beam actually lands where expected, on each camera.
+"""Aim confirmation harness — aim the mover at each known target (ArUco
+markers + named stage objects) through the AimSphere IK and verify the beam
+actually lands where expected, on each camera.
 
 Complements `beam_detect_harness.py`:
 - `beam_detect_harness.py` — raw pan/tilt DMX + detector probe
   (tests the detector; doesn't need calibration).
-- `post_cal_confirm.py`   — stage-mm target via /api/calibration/mover/<fid>/aim
-  (tests the full aim-math round-trip; REQUIRES a calibrated fixture).
+- `post_cal_confirm.py`   — stage-mm target via POST /api/mover/<fid>/aim
+  (tests the full aim-math round-trip; REQUIRES a saved Home on the fixture).
 
 For each target:
-  1. POST /api/calibration/mover/<fid>/aim with {targetX, targetY, targetZ}.
-  2. Orchestrator uses the saved grid / parametric model to compute pan/tilt.
+  1. POST /api/mover/<fid>/aim with {x, y, z} (stage mm).
+  2. Orchestrator solves pan/tilt with the AimSphere (Home anchor + profile
+     mechanics + fixture rotation) and writes the pose to DMX.
   3. Wait --settle then capture dark-ref on each camera.
   4. Turn beam ON, detect on each camera, save a snapshot per camera.
   5. Verdict: detected pixel should fall within --tolerance-px of where the
@@ -123,12 +124,13 @@ def set_dimmer(orch, fid, value):
                  {"channels": [{"offset": 5, "value": int(value)}]})
 
 
-def aim_via_cal(orch, fid, x, y, z):
-    """Drive fixture to stage-mm target using saved calibration.
-    Returns {pan, tilt, targetX, targetY, targetZ} on success, or {_error, ...}.
+def aim_at(orch, fid, x, y, z):
+    """Drive fixture to a stage-mm target via the AimSphere endpoint.
+    Returns {ok, panDmx16, tiltDmx16[, clamped, axes]} on success, or
+    {_error, _body} (e.g. HTTP 400 no_home, 409 calibrating).
     """
-    return http("POST", f"{orch}/api/calibration/mover/{fid}/aim",
-                 {"targetX": x, "targetY": y, "targetZ": z})
+    return http("POST", f"{orch}/api/mover/{fid}/aim",
+                 {"x": x, "y": y, "z": z})
 
 
 _CAM_POSE_CACHE = {}
@@ -263,8 +265,10 @@ def estimate_beam_width_px(orch, cam_fid, mover_fid, target_xyz, beam_deg):
 
 
 def format_summary(rec):
-    out = [f"[{rec['target']}]  aim→ pan={rec.get('aimResult',{}).get('pan'):.3f} tilt={rec.get('aimResult',{}).get('tilt'):.3f}"
-           if rec.get('aimResult',{}).get('pan') is not None
+    aim = rec.get('aimResult', {})
+    clamp = f" CLAMPED({','.join(aim.get('axes', []))})" if aim.get('clamped') else ""
+    out = [f"[{rec['target']}]  aim→ pan16={aim.get('panDmx16')} tilt16={aim.get('tiltDmx16')}{clamp}"
+           if aim.get('panDmx16') is not None
            else f"[{rec['target']}]  aim ERROR: {rec.get('aimResult',{}).get('_error','?')}"]
     for c in rec['cameras']:
         pri = rec.get('detect', {}).get(c) or {}
@@ -290,7 +294,7 @@ def format_summary(rec):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--orch", default="http://localhost:8080")
-    ap.add_argument("--fid", type=int, required=True, help="calibrated DMX mover fixture id")
+    ap.add_argument("--fid", type=int, required=True, help="DMX mover fixture id (needs a saved Home)")
     ap.add_argument("--cameras", default="12,13,16",
                     help="comma-separated camera fixture ids")
     ap.add_argument("--targets",
@@ -318,13 +322,13 @@ def main():
 
     cameras = [int(c) for c in args.cameras.split(",") if c.strip()]
 
-    # Sanity: fixture must be calibrated.
-    cal = http("GET", f"{args.orch}/api/calibration/mover/{args.fid}")
-    if not cal or cal.get("_error"):
-        print(f"ERROR: cannot fetch calibration for fixture {args.fid}: {cal}", file=sys.stderr)
+    # Sanity: the aim endpoint needs a saved Home (it returns 400 no_home).
+    fx = http("GET", f"{args.orch}/api/fixtures/{args.fid}")
+    if not fx or fx.get("_error"):
+        print(f"ERROR: cannot fetch fixture {args.fid}: {fx}", file=sys.stderr)
         return 2
-    if not (cal.get("samples") or cal.get("grid")):
-        print(f"ERROR: fixture {args.fid} has no saved calibration. Run cal first.", file=sys.stderr)
+    if fx.get("homePanDmx16") is None or fx.get("homeTiltDmx16") is None:
+        print(f"ERROR: fixture {args.fid} has no saved Home. Set Home first.", file=sys.stderr)
         return 2
 
     # Resolve every target up front so we fail fast on typos.
@@ -338,7 +342,7 @@ def main():
             print(f"ERROR resolving target '{t}': {e}", file=sys.stderr)
             return 2
 
-    print(f"== post-cal confirm: fid={args.fid}  {len(resolved)} target(s) × {len(cameras)} camera(s)")
+    print(f"== aim confirm: fid={args.fid}  {len(resolved)} target(s) × {len(cameras)} camera(s)")
 
     off_target_failures = []
 
@@ -359,7 +363,7 @@ def main():
 
         # Turn beam off, aim, wait, capture dark-ref.
         set_dimmer(args.orch, args.fid, 0)
-        aim_result = aim_via_cal(args.orch, args.fid, tx, ty, tz)
+        aim_result = aim_at(args.orch, args.fid, tx, ty, tz)
         rec["aimResult"] = aim_result
         time.sleep(max(args.dark_wait, args.settle))
 
